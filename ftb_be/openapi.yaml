@@ -1,0 +1,422 @@
+openapi: 3.0.3
+info:
+  title: GoalStream API
+  version: 1.1.0
+  description: |
+    The one backend for the GoalStream website (ftb_fe) and the Android app (ftb_app).
+
+    **Base URL.** `https://api.goalstream.pro/api/v1` — every path below also answers
+    without `/v1` (`/api/...`) so app builds already installed keep working (API-01).
+
+    **Live feed.** Fixtures and scores are also pushed over Socket.IO on the same host
+    (event `fixtures`); REST is the fallback and the first load.
+
+    **Clients** send `X-GoalStream-Client: web` or `mobile`. Signed-in calls send
+    `Authorization: Bearer <access token>`; a renewed token may come back in the
+    `X-Access-Token` response header.
+
+    **Errors** always answer JSON: `{ "detail": "human message", "code": "MACHINE_CODE", "field": "input name" }`
+    (`code` and `field` only when they apply). See the `x-error-codes` list at the end.
+
+    **Limits.** 300 requests per IP per minute on /api (429 + `Retry-After`), stricter
+    limits on sign-in, codes, downloads and ad clicks. JSON bodies up to 100 KB.
+    Admin endpoints (`/api/admin/*`) are internal to the console and not part of this contract.
+  contact:
+    name: GoalStream support
+    email: support@goalstream.pro
+servers:
+  - url: https://api.goalstream.pro/api/v1
+  - url: http://localhost:3000/api/v1
+    description: local development
+
+tags:
+  - { name: Health }
+  - { name: Fixtures }
+  - { name: Content }
+  - { name: Auth }
+  - { name: Me }
+  - { name: Watch }
+  - { name: App releases }
+  - { name: Ads }
+  - { name: Diagnostics }
+
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string } }
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    RateLimited:
+      description: Too many requests (see Retry-After)
+      headers:
+        Retry-After: { schema: { type: integer }, description: seconds }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Maintenance:
+      description: Maintenance mode is on (everything except /maintenance, /health, sign-in and admin)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      required: [detail]
+      properties:
+        detail: { type: string, example: Password is incorrect }
+        code: { type: string, example: RATE_LIMITED }
+        field: { type: string, example: password }
+    Team:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        shortName: { type: string }
+        logo: { type: string, nullable: true }
+    League:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        code: { type: string }
+        country: { type: string }
+        logo: { type: string, nullable: true }
+        totalMatches: { type: integer }
+    Match:
+      type: object
+      properties:
+        id: { type: string, description: opaque, stable match id (e.g. m3f9a1c0b7e2d4a61), example: m3f9a1c0b7e2d4a61 }
+        status: { type: string, enum: [SCHEDULED, LIVE, HT, FINISHED, POSTPONED, CANCELLED, SUSPENDED] }
+        startTime: { type: string, format: date-time, description: kickoff in UTC; clients convert for display (DATA-03) }
+        minute: { type: integer, nullable: true }
+        homeTeam: { $ref: '#/components/schemas/Team' }
+        awayTeam: { $ref: '#/components/schemas/Team' }
+        homeScore: { type: integer, nullable: true }
+        awayScore: { type: integer, nullable: true }
+        league: { $ref: '#/components/schemas/League' }
+        venue: { type: string }
+        hasStreams: { type: boolean }
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        email: { type: string, format: email }
+        role: { type: string, enum: [user, superuser, admin] }
+        created_at: { type: string, format: date-time }
+    Session:
+      type: object
+      properties:
+        access_token: { type: string }
+        user: { $ref: '#/components/schemas/User' }
+    CodeSent:
+      type: object
+      properties:
+        email: { type: string }
+        expires_at: { type: string, format: date-time }
+        ttl_seconds: { type: integer }
+        resend_after: { type: integer }
+    Favorite:
+      type: object
+      properties:
+        match_id: { type: string }
+        match_label: { type: string, nullable: true }
+        league: { type: string, nullable: true }
+        kickoff_at: { type: string, format: date-time, nullable: true }
+    NewsItem:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        summary: { type: string }
+        source: { type: string }
+        url: { type: string }
+        published_at: { type: string, format: date-time }
+    Crash:
+      type: object
+      required: [platform, message]
+      properties:
+        platform: { type: string, enum: [android, ios, web] }
+        message: { type: string, maxLength: 500 }
+        stack: { type: string, maxLength: 8000 }
+        app_version: { type: string }
+        os_version: { type: string }
+        fatal: { type: boolean }
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Liveness for uptime monitors (process + database). Never cached, works in maintenance.
+      responses:
+        '200': { description: Up, content: { application/json: { schema: { type: object, properties: { ok: { type: boolean }, version: { type: string }, uptime_s: { type: integer } } } } } }
+        '503': { description: Database unreachable }
+  /maintenance:
+    get:
+      tags: [Health]
+      summary: Whether maintenance mode is on, and the message to show.
+      responses: { '200': { description: OK } }
+  /status:
+    get:
+      tags: [Health]
+      summary: Fixtures-feed health (live and total counts, last refresh time).
+      responses: { '200': { description: OK } }
+
+  /matches:
+    get:
+      tags: [Fixtures]
+      summary: Fixtures list.
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [live, upcoming, all] } }
+        - { name: league, in: query, schema: { type: string } }
+        - { name: search, in: query, schema: { type: string } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Match' } } } } }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Maintenance' }
+  /matches/{id}:
+    get:
+      tags: [Fixtures]
+      summary: One match, with its highlight once finished.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Match' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /matches/{id}/streams:
+    get:
+      tags: [Watch]
+      summary: Stream links for a match. Counts against the daily watch limit (X-Watch-* headers).
+      security: [{ bearer: [] }, {}]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: OK }
+        '403': { description: Watching blocked for this account (WATCH_BLOCKED) }
+        '429': { description: Daily watch limit reached (DAILY_LIMIT_REACHED) }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /leagues:
+    get: { tags: [Fixtures], summary: Leagues in the feed, responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/League' } } } } } } }
+  /leagues/{id}:
+    get:
+      tags: [Fixtures]
+      summary: One league with its fixtures.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: OK }, '404': { $ref: '#/components/responses/NotFound' } }
+  /leagues/{id}/matches:
+    get:
+      tags: [Fixtures]
+      summary: Fixtures of one league.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { name: status, in: query, schema: { type: string, enum: [live, upcoming, all] } }
+      responses: { '200': { description: OK } }
+  /teams:
+    get:
+      tags: [Fixtures]
+      summary: Teams in the feed.
+      parameters: [{ name: league, in: query, schema: { type: string } }]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Team' } } } } } }
+  /teams/{id}:
+    get:
+      tags: [Fixtures]
+      summary: One team with its fixtures.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: OK }, '404': { $ref: '#/components/responses/NotFound' } }
+  /search:
+    get:
+      tags: [Fixtures]
+      summary: Matches, teams and leagues matching q.
+      parameters: [{ name: q, in: query, required: true, schema: { type: string } }]
+      responses: { '200': { description: OK } }
+
+  /news:
+    get:
+      tags: [Content]
+      summary: Football headlines from licensed RSS feeds, with source credit.
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: source, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer } }
+        - { name: brief, in: query, schema: { type: boolean } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { sources: { type: array, items: { type: string } }, items: { type: array, items: { $ref: '#/components/schemas/NewsItem' } } } } } } }
+  /highlights:
+    get:
+      tags: [Content]
+      summary: The last 7 days of official highlight videos (YouTube embeds) that play in the viewer's country.
+      parameters: [{ name: competition, in: query, schema: { type: string } }]
+      responses: { '200': { description: OK } }
+
+  /auth/signup/start:
+    post:
+      tags: [Auth]
+      summary: Step 1 of sign-up — emails a 6-digit code. Nothing is created yet.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [username, email, password], properties: { username: { type: string }, email: { type: string }, password: { type: string, minLength: 8 } } } } } }
+      responses:
+        '200': { description: Code sent, content: { application/json: { schema: { $ref: '#/components/schemas/CodeSent' } } } }
+        '409': { description: USERNAME_TAKEN / EMAIL_TAKEN }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/signup/verify:
+    post:
+      tags: [Auth]
+      summary: Step 2 — confirms the code, creates the account and signs in.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [email, code], properties: { email: { type: string }, code: { type: string } } } } } }
+      responses:
+        '200': { description: Signed in, content: { application/json: { schema: { $ref: '#/components/schemas/Session' } } } }
+        '400': { description: OTP_INVALID / OTP_MISSING / OTP_EXPIRED / OTP_LOCKED }
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Sign in with username or email. Admins on the web get an emailed second factor instead.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [username, password], properties: { username: { type: string }, password: { type: string } } } } } }
+      responses:
+        '200': { description: 'Signed in, or { two_factor: true, challenge } for admins' }
+        '401': { description: Wrong username or password (same answer for unknown accounts) }
+        '403': { description: ACCOUNT_DISABLED }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/login/verify:
+    post:
+      tags: [Auth]
+      summary: Admin second factor.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { challenge: { type: string }, code: { type: string } } } } } }
+      responses: { '200': { description: Signed in } }
+  /auth/login/resend:
+    post: { tags: [Auth], summary: Resend the admin code, responses: { '200': { description: OK } } }
+  /auth/password/forgot:
+    post:
+      tags: [Auth]
+      summary: Emails a reset code. Answers the same whether or not the email has an account (no enumeration).
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { email: { type: string } } } } } }
+      responses: { '200': { description: OK } }
+  /auth/password/verify:
+    post: { tags: [Auth], summary: 'Checks the code → { reset_token } (single use, 10 min)', responses: { '200': { description: OK } } }
+  /auth/password/reset:
+    post: { tags: [Auth], summary: Sets the new password with the reset token and signs out every device, responses: { '200': { description: OK } } }
+  /auth/me:
+    get: { tags: [Auth], summary: The signed-in user, security: [{ bearer: [] }], responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }, '401': { description: Not signed in } } }
+  /auth/logout:
+    post: { tags: [Auth], summary: Ends this session on the server, security: [{ bearer: [] }], responses: { '204': { description: Signed out } } }
+  /auth/logout-all:
+    post: { tags: [Auth], summary: Ends every session of this account, security: [{ bearer: [] }], responses: { '200': { description: OK } } }
+  /auth/sessions:
+    get: { tags: [Auth], summary: Signed-in devices, security: [{ bearer: [] }], responses: { '200': { description: OK } } }
+  /auth/sessions/{id}:
+    delete: { tags: [Auth], summary: Sign out one device, security: [{ bearer: [] }], parameters: [{ $ref: '#/components/parameters/Id' }], responses: { '204': { description: Done } } }
+  /auth/change-password:
+    post: { tags: [Auth], summary: Change password (current password required), security: [{ bearer: [] }], responses: { '200': { description: OK }, '400': { description: Current password incorrect } } }
+
+  /me/favorites:
+    get: { tags: [Me], summary: Favourite matches (synced web ↔ app), security: [{ bearer: [] }], responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Favorite' } } } } } } }
+    delete: { tags: [Me], summary: Clear all favourites, security: [{ bearer: [] }], responses: { '204': { description: Done } } }
+  /me/favorites/{matchId}:
+    put: { tags: [Me], summary: Add a favourite, security: [{ bearer: [] }], parameters: [{ name: matchId, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
+    delete: { tags: [Me], summary: Remove a favourite, security: [{ bearer: [] }], parameters: [{ name: matchId, in: path, required: true, schema: { type: string } }], responses: { '204': { description: Done } } }
+  /me/favorites/sync:
+    post: { tags: [Me], summary: Merge favourites saved on the device before sign-in, security: [{ bearer: [] }], responses: { '200': { description: OK } } }
+  /me/profile:
+    patch: { tags: [Me], summary: Change username, security: [{ bearer: [] }], responses: { '200': { description: OK }, '409': { description: USERNAME_TAKEN } } }
+  /me/email/start:
+    post: { tags: [Me], summary: Change email step 1 (password + code to the new address), security: [{ bearer: [] }], responses: { '200': { description: OK } } }
+  /me/email/verify:
+    post: { tags: [Me], summary: Change email step 2, security: [{ bearer: [] }], responses: { '200': { description: OK } } }
+  /me/delete:
+    post:
+      tags: [Me]
+      summary: Delete my account for good (Google Play account-deletion requirement).
+      description: |
+        Requires the current password. Removes the account, its sessions on every device, favourites and
+        support tickets. Sign-in history is unlinked (user id and username cleared) and expires with
+        RETENTION_DAYS (90). A confirmation email is sent. Admin accounts answer 403.
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [password], properties: { password: { type: string } } } } } }
+      responses:
+        '204': { description: Deleted }
+        '400': { description: Password is incorrect }
+        '403': { description: ADMIN_ACCOUNT }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /me/tickets:
+    get: { tags: [Me], summary: My support tickets, security: [{ bearer: [] }], responses: { '200': { description: OK } } }
+    post: { tags: [Me], summary: 'Open a ticket { subject, category, message }', security: [{ bearer: [] }], responses: { '200': { description: OK } } }
+  /me/tickets/unread:
+    get: { tags: [Me], summary: Count of tickets with an unread reply, security: [{ bearer: [] }], responses: { '200': { description: OK } } }
+  /me/tickets/{id}:
+    get: { tags: [Me], summary: One ticket with its messages, security: [{ bearer: [] }], parameters: [{ $ref: '#/components/parameters/Id' }], responses: { '200': { description: OK } } }
+  /me/tickets/{id}/messages:
+    post: { tags: [Me], summary: Reply to a ticket, security: [{ bearer: [] }], parameters: [{ $ref: '#/components/parameters/Id' }], responses: { '200': { description: OK } } }
+  /me/tickets/{id}/close:
+    post: { tags: [Me], summary: Close a ticket, security: [{ bearer: [] }], parameters: [{ $ref: '#/components/parameters/Id' }], responses: { '200': { description: OK } } }
+
+  /watch/quota:
+    get: { tags: [Watch], summary: Today's watch allowance for this viewer, responses: { '200': { description: OK } } }
+  /watch/ping:
+    post: { tags: [Watch], summary: Heartbeat while a stream plays (viewing minutes), responses: { '204': { description: OK } } }
+  /relay/{token}/{name}:
+    get:
+      tags: [Watch]
+      summary: Stream relay for links handed out by /matches/{id}/streams only (signed, expiring token).
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+        - { name: name, in: path, required: false, schema: { type: string } }
+      responses: { '200': { description: Playlist or segment }, '403': { description: Token invalid or expired } }
+
+  /app-version:
+    get:
+      tags: [App releases]
+      summary: Latest Android build and the minimum supported version (forced update).
+      parameters:
+        - { name: platform, in: query, schema: { type: string, enum: [android] } }
+        - { name: version, in: query, schema: { type: string } }
+      responses: { '200': { description: OK } }
+  /apps:
+    get: { tags: [App releases], summary: Downloadable apps for the website's Get-the-app page, responses: { '200': { description: OK } } }
+  /apps/{app}/download:
+    get: { tags: [App releases], summary: Download the current APK (direct channel), parameters: [{ name: app, in: path, required: true, schema: { type: string } }], responses: { '302': { description: Redirect to the file } } }
+
+  /ads/placement/{placement}:
+    get: { tags: [Ads], summary: The ad to show in a slot (house ads; none for ad-free roles), parameters: [{ name: placement, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
+  /ads/media/{id}:
+    get: { tags: [Ads], summary: Ad image or video, parameters: [{ $ref: '#/components/parameters/Id' }], responses: { '200': { description: File } } }
+  /ads/{id}/click:
+    get: { tags: [Ads], summary: Counts a click and redirects to the advertiser, parameters: [{ $ref: '#/components/parameters/Id' }], responses: { '302': { description: Redirect } } }
+  /ads/impressions:
+    post: { tags: [Ads], summary: Counts impressions (deduplicated per IP), responses: { '204': { description: OK } } }
+
+  /crash:
+    post:
+      tags: [Diagnostics]
+      summary: Anonymous crash report from the app or the website (scrubbed of emails, tokens and query strings).
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Crash' } } } }
+      responses: { '204': { description: Stored }, '422': { $ref: '#/components/responses/Error' } }
+
+x-error-codes:
+  RATE_LIMITED: Too many requests from this IP — wait for Retry-After seconds (429).
+  MAINTENANCE: Maintenance mode is on (503).
+  USERNAME_TAKEN: Username already used (409).
+  EMAIL_TAKEN: Email already used (409).
+  EMAIL_NOT_FOUND: No account with that email (only where enumeration is not a risk).
+  SIGNUP_NEEDS_OTP: Old one-step sign-up is off — use /auth/signup/start.
+  OTP_INVALID: Code missing, wrong, or not 6 digits (attemptsLeft says how many tries remain).
+  OTP_MISSING: No code pending for this email — ask for a new one.
+  OTP_EXPIRED: The code expired — ask for a new one.
+  OTP_LOCKED: Too many wrong codes — ask for a new one.
+  OTP_COOLDOWN: A code was just sent — wait before asking again.
+  MAIL_FAILED: The email could not be sent (502).
+  CHALLENGE_INVALID: Admin sign-in challenge unknown.
+  CHALLENGE_EXPIRED: Admin sign-in challenge expired — sign in again.
+  RESET_EXPIRED: Password-reset token expired.
+  ACCOUNT_DISABLED: Disabled by an administrator.
+  DAILY_LIMIT_REACHED: Daily watch limit reached (429).
+  WATCH_BLOCKED: Watching is blocked for this account (403).
+  PERMISSION_REQUIRED: Admin lacks the permission for this action, or has it view-only and the action changes something (403).
+  NO_RELEASE: No Android build has been published yet.
+  ADMIN_ACCOUNT: Admin accounts cannot delete themselves (403).

@@ -1,0 +1,59 @@
+# GoalStream — production Caddy config for the VPS. ONE file for everything
+# this server answers, so installing it can never drop a site:
+#
+#   goalstream.pro        the website — the built files in ftb_fe/dist
+#   www.goalstream.pro    redirect to goalstream.pro (DNS already points here)
+#   api.goalstream.pro    the API (ftb_be) on this machine, port 3000
+#
+# Install it with deploy/deploy-caddy.sh, never by copying by hand: the script
+# backs up the running config, checks the build and the API first, validates,
+# reloads without downtime, tests the live sites and rolls back by itself if
+# anything fails.
+#
+# Never serve the public site with `npm run dev` or `vite preview`: the dev
+# server ships the raw source (/src, /@vite/client) and is many times slower.
+#
+# Environment (set by deploy-caddy.sh, or in the caddy service):
+#   GOALSTREAM_DIST      the website build folder   (default /srv/goalstream/ftb_fe/dist)
+#   GOALSTREAM_API_PORT  the port the API listens on (default 3000 — PORT in ftb_be/.env)
+#
+# The website's rules are in site.caddy (shared with Caddyfile.local); keep
+# both files in the same folder.
+
+# Behind Cloudflare (DNS proxied, orange cloud): every connection comes from a
+# Cloudflare address, with the visitor's address in CF-Connecting-IP. Caddy
+# believes that header ONLY from Cloudflare's own ranges (cloudflare-ips.caddy,
+# refreshed by deploy/update-cloudflare-ips.sh); from anywhere else it's ignored.
+# Cloudflare dashboard: SSL/TLS mode "Full (strict)"; leave "Always Use HTTPS"
+# off (Caddy redirects itself, and certificate renewal needs plain HTTP).
+{
+	servers {
+		import cloudflare-ips.caddy
+		client_ip_headers CF-Connecting-IP
+		trusted_proxies_strict
+	}
+}
+
+import site.caddy
+
+goalstream.pro {
+	import goalstream_site
+}
+
+www.goalstream.pro {
+	redir https://goalstream.pro{uri} permanent
+}
+
+# The API: HTTPS here, plain HTTP to Node on this machine only. Caddy passes
+# the visitor's address in X-Forwarded-For and the scheme in
+# X-Forwarded-Proto; the API trusts them because they come from 127.0.0.1
+# (server/auth.ts trustedIp). Socket.IO websockets and long APK uploads work
+# through reverse_proxy without extra settings. The API sets its own security
+# headers and caching.
+api.goalstream.pro {
+	encode zstd gzip
+	import strip_unverified_cf
+	reverse_proxy 127.0.0.1:{$GOALSTREAM_API_PORT:3000} {
+		import real_client_ip
+	}
+}

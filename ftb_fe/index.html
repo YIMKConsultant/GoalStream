@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- viewport-fit=cover lets the safe-area insets in index.css resolve, so
+         the mobile header clears a notch instead of sitting under it. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Stream CDNs reject requests that carry a Referer header (403 "deny by referer access rule") -->
+    <meta name="referrer" content="no-referrer" />
+    <!-- Matches pitch-900, so the browser chrome and the page agree before the
+         first paint rather than flashing white. -->
+    <meta name="theme-color" content="#0A1524" />
+    <title>GoalStream — Live Football Scores, Fixtures &amp; Results</title>
+    <meta name="description" content="Follow live football scores, today's fixtures and full-time results from leagues around the world, plus match highlights and the latest football news." />
+    <!-- Each route's own title, description, canonical and share tags are
+         written into its HTML at build time (scripts/prerender.mjs) and kept
+         current in the browser by lib/seo.ts. This file is also the fallback
+         for match and story pages, so it carries no canonical of its own. -->
+    <meta property="og:site_name" content="GoalStream" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:title" content="GoalStream — Live Football Scores, Fixtures &amp; Results" />
+    <meta property="og:description" content="Follow live football scores, today's fixtures and full-time results from leagues around the world, plus match highlights and the latest football news." />
+    <meta property="og:image" content="https://goalstream.pro/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="GoalStream — Live football. Anytime. Anywhere." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="GoalStream — Live Football Scores, Fixtures &amp; Results" />
+    <meta name="twitter:description" content="Follow live football scores, today's fixtures and full-time results from leagues around the world, plus match highlights and the latest football news." />
+    <meta name="twitter:image" content="https://goalstream.pro/og-image.jpg" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <!-- The site and its search, for search engines. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://goalstream.pro/#organization",
+            "name": "GoalStream",
+            "url": "https://goalstream.pro/",
+            "logo": "https://goalstream.pro/icon-192.png"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://goalstream.pro/#website",
+            "name": "GoalStream",
+            "url": "https://goalstream.pro/",
+            "publisher": { "@id": "https://goalstream.pro/#organization" },
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": { "@type": "EntryPoint", "urlTemplate": "https://goalstream.pro/search?q={search_term_string}" },
+              "query-input": "required name=search_term_string"
+            }
+          }
+        ]
+      }
+    </script>
+    <!-- Home Screen install (iPhone / iPad: Share → Add to Home Screen). The
+         icons and manifest live in public/ so their URLs never change between
+         builds. The manifest names the Play Store app with
+         prefer_related_applications, so Android Chrome offers the app rather
+         than installing the website. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="GoalStream" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <!-- "black", not "black-translucent": the desktop layout (iPad landscape)
+         has no safe-area padding, so content must not run under the status bar. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  </head>
+  <body class="bg-pitch-900 text-white">
+    <div id="root"></div>
+    <!-- For visitors and crawlers without JavaScript: what the site is and where to go. -->
+    <noscript>
+      <h1>GoalStream — live football scores, fixtures and results</h1>
+      <p>GoalStream needs JavaScript for live scores. You can still browse:</p>
+      <ul>
+        <li><a href="/live">Live matches</a></li>
+        <li><a href="/scores">Live scores</a></li>
+        <li><a href="/upcoming">Upcoming fixtures</a></li>
+        <li><a href="/leagues">Leagues</a></li>
+        <li><a href="/teams">Teams</a></li>
+        <li><a href="/highlights">Highlights</a></li>
+        <li><a href="/news">Football news</a></li>
+        <li><a href="/app">Get the app</a></li>
+      </ul>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

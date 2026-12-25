@@ -1,0 +1,202 @@
+@import "tailwindcss";
+
+/* Palette sampled from the GoalStream logo artwork: the deep navy of the goal
+   frame and wordmark, and the lime -> cyan -> blue gradient of the speed trail.
+   The UI and the logo share these values so they cannot drift apart. */
+@theme {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  /* Surfaces */
+  --color-pitch-900: #0A1524;   /* page background */
+  --color-pitch-800: #0E1C2E;   /* cards, sidebar */
+  --color-pitch-700: #13263C;   /* raised surfaces, table stripes */
+
+  --color-ink-950: #060D18;
+  --color-ink-900: #0A1524;
+  --color-ink-850: #0E1C2E;
+  --color-ink-800: #13263C;
+  --color-ink-700: #1B3350;
+  --color-ink-600: #26456B;
+
+  /* Accent scale — light enough at 300/400 to carry dark text on a solid fill. */
+  --color-brand-50:  #ECFDFF;
+  --color-brand-100: #CDF6FE;
+  --color-brand-200: #A2EDFB;
+  --color-brand-300: #67DFF4;
+  --color-brand-400: #22C8E8;
+  --color-brand-500: #0FA9CE;
+  --color-brand-600: #0C87A8;
+  --color-brand-700: #116A86;
+  --color-brand-800: #15566E;
+  --color-brand-900: #15475C;
+
+  /* The three stops of the trail, for gradients and semantic accents. */
+  --color-goal-green: #7CE016;
+  --color-goal-lime:  #93EA3A;
+  --color-goal-cyan:  #17C8E0;
+  --color-goal-blue:  #0F7DF0;
+  --color-goal-azure: #0090E4;
+  --color-goal-navy:  #0A1A2F;
+
+  /* Retuned towards the logo's lime so "live" and "success" sit in the same
+     family as the mark rather than beside it. */
+  --color-green-400: #93EA3A;
+  --color-green-500: #7CE016;
+  --color-green-600: #63B80F;
+
+  --background-image-brand-trail: linear-gradient(90deg, #7CE016 0%, #17C8E0 52%, #0F7DF0 100%);
+  --background-image-brand-trail-soft: linear-gradient(90deg, rgba(124,224,22,.16) 0%, rgba(23,200,224,.16) 52%, rgba(15,125,240,.16) 100%);
+
+  --shadow-brand: 0 0 18px rgba(34,200,232,0.28);
+  --shadow-brand-lg: 0 0 34px rgba(34,200,232,0.34);
+
+  --animate-shimmer: shimmer 1.6s infinite;
+  --animate-toast-in: toast-in .22s cubic-bezier(.16,1,.3,1);
+  --animate-toast-out: toast-out .18s ease-in forwards;
+  --animate-fade-in: fade-in .2s ease-out;
+  --animate-pop-in: pop-in .24s cubic-bezier(.16,1,.3,1);
+  /* The breaking-news ticker; its duration is set per bar from its length. */
+  --animate-ticker: ticker linear infinite;
+  /* A progress bar filling once; its duration is set where it is used. */
+  --animate-grow: grow linear forwards;
+
+  @keyframes shimmer {
+    100% { transform: translateX(100%); }
+  }
+  @keyframes toast-in {
+    0%   { opacity: 0; transform: translateY(10px) scale(.97); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes fade-in {
+    0%   { opacity: 0; }
+    100% { opacity: 1; }
+  }
+  @keyframes pop-in {
+    0%   { opacity: 0; transform: scale(.94); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  /* The ticker's track holds its headlines twice, so -50% lands on the start. */
+  @keyframes ticker {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  @keyframes grow {
+    0%   { transform: scaleX(0); }
+    100% { transform: scaleX(1); }
+  }
+  @keyframes toast-out {
+    0%   { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(6px) scale(.97); }
+  }
+}
+
+@layer base {
+  :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  body {
+    @apply bg-pitch-900 text-white min-h-screen;
+    /* iOS Safari paints the area behind a rubber-band scroll with the body
+       colour; without this the overscroll flashes white on every page. */
+    overscroll-behavior-y: none;
+  }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { @apply bg-pitch-800; }
+  ::-webkit-scrollbar-thumb { @apply bg-brand-600 rounded; }
+  ::-webkit-scrollbar-thumb:hover { @apply bg-brand-500; }
+
+  ::selection { background: rgba(34, 200, 232, 0.28); }
+
+  /* Keyboard focus is always visible, in the brand colour. Mouse clicks do
+     not show it (:focus-visible); inputs keep their own border highlight. */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-400);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-pitch-800 rounded-xl border border-white/5 hover:border-brand-400/40 transition-colors;
+  }
+
+  /* The logo's speed trail, reused as the app's primary action. */
+  .btn-primary {
+    @apply bg-brand-trail text-ink-950 font-bold px-5 py-2 rounded-lg
+           shadow-brand hover:shadow-brand-lg hover:brightness-110
+           transition-all disabled:opacity-40 disabled:shadow-none
+           disabled:hover:brightness-100;
+  }
+  .btn-solid {
+    @apply bg-brand-400 hover:bg-brand-300 text-ink-950 font-bold px-5 py-2
+           rounded-lg transition-colors disabled:opacity-40;
+  }
+  .btn-ghost {
+    @apply border border-white/15 hover:border-brand-400 text-white/70
+           hover:text-white px-5 py-2 rounded-lg transition-colors;
+  }
+  .btn-danger {
+    @apply bg-red-500/15 border border-red-500/40 text-red-300
+           hover:bg-red-500/25 px-4 py-2 rounded-lg transition-colors;
+  }
+
+  .input {
+    @apply w-full bg-pitch-900 border border-white/10 rounded-lg px-4 py-2.5
+           text-white placeholder-white/25 focus:border-brand-400/60
+           focus:ring-1 focus:ring-brand-400/25 outline-none transition-colors;
+  }
+
+  .label {
+    @apply block text-sm font-semibold text-white/60 mb-1.5;
+  }
+
+  /* The wordmark: "Goal" white, "Stream" running through the trail gradient. */
+  .wordmark-accent {
+    @apply bg-brand-trail bg-clip-text text-transparent;
+  }
+
+  .live-dot {
+    @apply inline-block w-2 h-2 rounded-full bg-red-500 animate-pulse mr-1;
+  }
+
+  .pill {
+    @apply inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full ring-1;
+  }
+
+  /* Loading placeholder. The sweep is a child element so it works on any
+     shape without redefining the gradient. */
+  .skeleton {
+    @apply relative overflow-hidden bg-white/[0.06] rounded;
+  }
+  .skeleton::after {
+    content: '';
+    @apply absolute inset-0 -translate-x-full animate-shimmer;
+    background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.07), transparent);
+  }
+}
+
+@utility no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+@utility pt-safe { padding-top: var(--safe-top); }
+@utility pb-safe { padding-bottom: var(--safe-bottom); }
+
+/* A viewer who has asked their OS to reduce motion gets a static page. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* No "Save image / Open video" long-press menu on phones (see lib/protect.ts). */
+img, video {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+}

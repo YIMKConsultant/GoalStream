@@ -1,0 +1,36 @@
+{
+  "name": "goalstream-api",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "GoalStream backend — REST API + Socket.IO live feed. Serves the website (ftb_fe) and the mobile app (ftb_app).",
+  "scripts": {
+    "dev": "tsx server.ts",
+    "build": "esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
+    "start": "node dist/server.cjs",
+    "lint": "tsc --noEmit",
+    "env:seal": "node scripts/env.mjs seal",
+    "env:open": "node scripts/env.mjs open",
+    "env:check": "node scripts/env.mjs check",
+    "db:schema": "tsx server/db/applySchema.ts",
+    "test": "tsx --test server/honeypotIngest.test.ts server/envCrypt.test.ts server/trap.test.ts server/permissions.test.ts server/ads/ads.test.ts server/news.test.ts server/logos.test.ts server/highlights.test.ts server/matchHighlights.test.ts server/espnFixtures.test.ts server/rapidApi.test.ts server/rapidApiSchedule.test.ts server/popularity.test.ts server/quotaBudget.test.ts server/streams/relay.test.ts server/db/apiCalls.test.ts server/maintenance.test.ts server/db/crashes.test.ts server/feedPatch.test.ts server/timeRange.test.ts server/db/rangeReports.test.ts"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.3",
+    "mysql2": "^3.11.0",
+    "nodemailer": "^10.0.10",
+    "socket.io": "^4.8.3"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^22.14.0",
+    "@types/nodemailer": "^8.0.2",
+    "esbuild": "^0.25.0",
+    "tsx": "^4.21.0",
+    "typescript": "~5.8.2"
+  }
+}

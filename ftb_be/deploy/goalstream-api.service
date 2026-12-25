@@ -1,0 +1,70 @@
+# GoalStream API as a locked-down systemd service. Installed by
+# deploy/install-server.sh — see deploy/SECURITY.md. Replaces pm2-as-root.
+#
+# What this prevents, compared with the Dec 2026 setup:
+#   - runs as the unprivileged user "goalstream", never root, and can never
+#     gain privileges (no sudo, no setuid, no capabilities)
+#   - the whole filesystem is read-only to it except data/, .cache/ and
+#     backups/; /root, /home and other users' files are invisible
+#   - its secrets come from an encrypted systemd credential that only this
+#     service can open, on this machine only (.env.enc + env_key)
+#   - NODE_OPTIONS / LD_PRELOAD are cleared, so a planted --require preload
+#     (how the Dec 2026 backdoor loaded) can't ride along
+#   - cannot reach the attacker servers from the incident report
+#   - listens on 127.0.0.1 only; Caddy is the one way in
+[Unit]
+Description=GoalStream API
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=goalstream
+Group=goalstream
+WorkingDirectory=/srv/goalstream/ftb_be
+ExecStart=/usr/bin/node /srv/goalstream/ftb_be/dist/server.cjs
+Restart=on-failure
+RestartSec=3
+
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=TRUST_PROXY=false
+UnsetEnvironment=NODE_OPTIONS LD_PRELOAD BUN_OPTIONS ENV_KEY ENV_KEY_FILE
+# The .env.enc key, encrypted with this machine's credential secret (and its
+# TPM when it has one). systemd decrypts it into a private in-memory folder
+# ($CREDENTIALS_DIRECTORY) readable only by this service while it runs.
+LoadCredentialEncrypted=env_key:/etc/credstore.encrypted/goalstream-env-key
+
+# ── Sandbox ──────────────────────────────────────────────────────────────────
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ReadWritePaths=/srv/goalstream/ftb_be/data /srv/goalstream/ftb_be/.cache /srv/goalstream/ftb_be/backups
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RemoveIPC=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @mount @debug @cpu-emulation @obsolete
+UMask=0077
+# Node's JIT needs writable+executable memory, so MemoryDenyWriteExecute stays off.
+
+# Attacker infrastructure from the incident report: no traffic either way.
+IPAddressDeny=157.245.86.121 161.97.88.80 104.245.106.171 103.60.12.150
+
+[Install]
+WantedBy=multi-user.target

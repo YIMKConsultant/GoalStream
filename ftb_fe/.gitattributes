@@ -1,0 +1,4 @@
+# Deployment files run on the Linux VPS: always LF line endings, whatever
+# the checkout machine uses (a CRLF shell script fails with $'\r' errors).
+*.sh text eol=lf
+deploy/* text eol=lf

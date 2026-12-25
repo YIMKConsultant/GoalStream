@@ -1,0 +1,21 @@
+# GoalStream monorepo — safety net for every folder (each project has its own
+# .gitignore too). Secrets and build output never go to GitHub.
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+*.log
+
+# Settings and secrets (the .example templates are fine)
+.env.enc
+env.key
+*.key
+*.pem
+*.p12
+*.jks
+*.keystore
+key.properties
+ftb_be/.env
+ftb_fe/.env
+ftb_be/data/
+ftb_be/backups/

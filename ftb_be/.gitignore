@@ -1,0 +1,15 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+.cache/
+.mcp.json
+data/
+backups/
+# Encrypted settings key (server/envCrypt.mjs) — never commit, move into systemd.
+env.key
+*.key

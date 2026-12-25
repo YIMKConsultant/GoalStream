@@ -1,0 +1,37 @@
+# GoalStream API — every push and pull request: type-check, unit tests,
+# dependency audit and the production bundle (checklist API-04, SEC-13).
+# Deploying stays a manual, approved step (see README → Deploy) so nothing
+# reaches production without a person deciding it.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci
+          MYSQL_DATABASE: goalstream
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -pci" --health-interval=5s --health-retries=20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USER: root
+      DB_PASSWORD: ci
+      DB_NAME: goalstream
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run db:schema
+      - run: npm test
+      - name: Dependency audit (fails on high or critical)
+        run: npm audit --omit=dev --audit-level=high
+      - run: npm run build

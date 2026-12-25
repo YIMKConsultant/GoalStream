@@ -1,0 +1,13 @@
+# The production website rules on http://localhost:8080, for checking the
+# security headers, redirects and 404 handling of a build before deploying:
+#
+#   cd ftb_fe && npm run build
+#   GOALSTREAM_DIST=$PWD/dist caddy run --config deploy/Caddyfile.local
+#
+# (HSTS is ignored by browsers on plain http, as it should be.)
+
+import site.caddy
+
+http://localhost:8080 {
+	import goalstream_site
+}

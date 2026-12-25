@@ -1,0 +1,116 @@
+# The website's rules, shared by deploy/Caddyfile (production) and
+# deploy/Caddyfile.local (the same site on http://localhost:8080, for testing
+# headers, redirects and the 404 page before a deploy).
+#
+# Address → file:
+#   /assets/…, /robots.txt, /favicon.ico …   the file itself
+#   /, /live, /leagues, /privacy …             index.html, live.html, leagues.html, privacy.html …
+#   /league/<id>                               league/<id>.html (prerendered)
+#   /match/…, /news/…, /league/<new id>,
+#   /admin/…                                   spa.html (the app; tags set in the browser)
+#   anything else                              404.html with status 404
+
+# The visitor's real IP, for everything proxied to the API. {client_ip} is the
+# address from CF-Connecting-IP when the connection comes from Cloudflare (the
+# trusted_proxies list in cloudflare-ips.caddy), and the connecting address
+# otherwise — so a visitor can never choose their own IP by sending these
+# headers. The API reads X-Forwarded-For (server/auth.ts trustedIp).
+(real_client_ip) {
+	header_up X-Forwarded-For {client_ip}
+	header_up X-Real-IP {client_ip}
+	header_up CF-Connecting-IP {client_ip}
+}
+
+# Cloudflare's visitor-country header is only believed when the request really
+# came through Cloudflare; anyone connecting directly could send their own.
+(strip_unverified_cf) {
+	@not_via_cloudflare expression `{client_ip} == {remote_host}`
+	request_header @not_via_cloudflare -Cf-Ipcountry
+	request_header @not_via_cloudflare -Cf-Ray
+}
+
+(goalstream_site) {
+	import strip_unverified_cf
+
+	# GOALSTREAM_DIST lets the same rules serve a local copy (deploy/Caddyfile.local).
+	root * {$GOALSTREAM_DIST:/srv/goalstream/ftb_fe/dist}
+	encode zstd gzip
+
+	# Security headers (checklist SEC-02, SEC-03). Referrer-Policy stays
+	# no-referrer: stream CDNs refuse requests that carry a Referer. YouTube
+	# highlights set their own policy on the player (pages/Highlights.tsx).
+	#   script-src  only this site and YouTube's player API — no inline scripts
+	#   frame-src   https: — admin-added stream players and YouTube embeds
+	#   connect-src https:/wss: — the API, its live socket and relayed streams
+	# HSTS covers goalstream.pro only (no includeSubDomains), so a future
+	# subdomain without HTTPS can never be locked out of browsers for a year.
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		Content-Security-Policy "default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: wss:; frame-src https:; worker-src 'self' blob:; font-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+		Cross-Origin-Opener-Policy same-origin
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		X-Frame-Options SAMEORIGIN
+		-Server
+	}
+
+	# /live/ → /live (one address per page, SEO-10).
+	@trailing path_regexp trailing ^(.+)/$
+	redir @trailing {re.trailing.1} 308
+
+	# App Links, security.txt: served as they are, never cached for long.
+	handle /.well-known/* {
+		header Cache-Control "public, max-age=3600"
+		file_server
+	}
+	# The service worker must be re-checked on every visit, or updates stall.
+	handle /sw.js {
+		header Cache-Control "no-cache"
+		file_server
+	}
+	# The trap (ftb_be/server/trap.ts): addresses only attackers ask for
+	# (/.env, /.git, /wp-login.php, /phpmyadmin, /@vite, /@fs, …) go to the API,
+	# which answers with FAKE files, logs the visit and blocks the IP. The API
+	# decides exactly what is bait; anything else it answers with a plain 404.
+	@trap path_regexp trap (?i)^/(\.env|\.git|git/|wp-|xmlrpc\.php|wordpress/|phpmyadmin|pma|myadmin|mysqladmin|adminer|dbadmin|\.aws/|\.ssh/|id_rsa|id_ed25519|\.docker/|\.npmrc|credentials\.json|@vite/|@fs/|@id/|node_modules/|__vite_ping|vite\.config|server-status|server-info|actuator|phpinfo\.php|info\.php|shell\.php|cgi-bin/|\.htaccess|\.htpasswd|web\.config|telescope|_profiler|debug/|docker-compose|\.DS_Store|(config|settings|secrets|parameters|appsettings)\.(json|ya?ml|php|ini|xml)$|[\w.-]*(backup|dump|database|db|sql)[\w.-]*\.(sql|sql\.gz|zip|tar|tar\.gz|tgz|bak)$)
+	handle @trap {
+		reverse_proxy 127.0.0.1:{$GOALSTREAM_API_PORT:3000} {
+			import real_client_ip
+		}
+	}
+
+	# iPhone / iPad Home Screen profile (scripts/web-clip.mjs). iOS only offers
+	# to install it when it arrives with this exact type; Caddy doesn't know
+	# the extension. Re-checked every time so a re-signed file is picked up.
+	handle /goalstream.mobileconfig {
+		header Content-Type application/x-apple-aspen-config
+		header Cache-Control "no-cache"
+		file_server
+	}
+	# File names under /assets change with their content: cache for a year.
+	header /assets/* Cache-Control "public, max-age=31536000, immutable"
+
+	@page file {
+		try_files {path} {path}.html
+	}
+	handle @page {
+		header Cache-Control "public, max-age=0, must-revalidate"
+		rewrite * {file_match.relative}
+		file_server
+	}
+
+	@app path /match/* /news/* /league/* /teams/* /admin /admin/*
+	handle @app {
+		header Cache-Control "public, max-age=0, must-revalidate"
+		rewrite * /spa.html
+		file_server
+	}
+
+	handle {
+		rewrite * /404.html
+		file_server {
+			status 404
+		}
+	}
+}

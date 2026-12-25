@@ -1,0 +1,26 @@
+# GoalStream website — every push and pull request: type-check, production
+# build (with prerendered pages and sitemap), the bundle budget and a
+# dependency audit (checklist API-04, PERF-02, SEC-13).
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+        env:
+          VITE_API_URL: https://api.goalstream.pro
+      - run: npm run check:bundle
+      - name: Dependency audit (fails on high or critical)
+        run: npm audit --omit=dev --audit-level=high
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: dist, retention-days: 14 }

@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.goalstream.app",
+      "sha256_cert_fingerprints": [
+        "B3:ED:74:26:75:D9:1E:EC:52:22:4F:E6:14:91:DD:B9:9E:97:1B:DB:70:AD:63:75:B9:29:08:B1:BE:67:45:65"
+      ]
+    }
+  }
+]

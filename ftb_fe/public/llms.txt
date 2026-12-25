@@ -1,0 +1,21 @@
+# GoalStream
+
+> GoalStream is a football website: live scores, today's fixtures and results for leagues worldwide, upcoming fixtures with kickoff times, match highlights from official channels, and football headlines from leading publishers. Scores update live while a page is open. Accounts are optional.
+
+GoalStream links to publicly listed streams and does not host, rebroadcast or control any of them.
+
+## Main pages
+
+- [Dashboard](https://goalstream.pro/): the biggest match on now, what is live, and the next kickoff in each competition
+- [Live matches](https://goalstream.pro/live): every match in play right now, grouped by competition
+- [Live scores](https://goalstream.pro/scores): live, half-time and full-time scores for today, by competition
+- [Upcoming fixtures](https://goalstream.pro/upcoming): future fixtures for every league, grouped by day
+- [Leagues](https://goalstream.pro/leagues): competitions by region (UEFA, CONMEBOL, CONCACAF, AFC, CAF, OFC, FIFA); each has a page at /league/{id}
+- [Teams](https://goalstream.pro/teams): clubs in the current fixtures and their matches
+- [Highlights](https://goalstream.pro/highlights): match highlights from the last seven days
+- [News](https://goalstream.pro/news): the latest football headlines, each linking to the original article
+
+## Optional
+
+- [Get the app](https://goalstream.pro/app): the Android app, and adding GoalStream to an iPhone Home Screen
+- [Sitemap](https://goalstream.pro/sitemap.xml): every indexable page

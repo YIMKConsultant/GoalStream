@@ -1,0 +1,100 @@
+{
+  "/": {
+    "title": "GoalStream — Live Football Scores, Fixtures & Results",
+    "description": "Follow live football scores, today's fixtures and full-time results from leagues around the world, plus match highlights and the latest football news."
+  },
+  "/live": {
+    "title": "Live Football Matches Right Now — GoalStream",
+    "description": "Every football match in play right now, grouped by competition, with live scores and match minutes that update as they change."
+  },
+  "/scores": {
+    "title": "Live Football Scores Today — GoalStream",
+    "description": "Live scores, half-time and full-time results for today's football across every league GoalStream follows, updated in real time."
+  },
+  "/upcoming": {
+    "title": "Upcoming Football Fixtures & Kickoff Times — GoalStream",
+    "description": "Upcoming football fixtures for every league, grouped by day, with kickoff times shown in your own time zone."
+  },
+  "/leagues": {
+    "title": "Football Leagues & Competitions — GoalStream",
+    "description": "Browse football competitions by region — UEFA, CONMEBOL, CONCACAF, AFC, CAF, OFC and FIFA — with live, upcoming and recent matches for each."
+  },
+  "/teams": {
+    "title": "Football Teams — Fixtures & Results — GoalStream",
+    "description": "Find a club and see its live, upcoming and recent matches from the competitions GoalStream follows."
+  },
+  "/highlights": {
+    "title": "Football Match Highlights This Week — GoalStream",
+    "description": "Match highlights from the last seven days, from official league and broadcaster channels, grouped by day."
+  },
+  "/news": {
+    "title": "Latest Football News — GoalStream",
+    "description": "The latest football headlines from leading sports publishers in one place, each linking to the full original article."
+  },
+  "/app": {
+    "title": "Get the GoalStream App for Android & iPhone",
+    "description": "Live scores and fixtures for every league on your phone: download the GoalStream Android app or add GoalStream to your iPhone Home Screen."
+  },
+  "/favorites": {
+    "title": "Favorites — GoalStream",
+    "description": "The matches you starred on GoalStream.",
+    "noindex": true
+  },
+  "/search": {
+    "title": "Search — GoalStream",
+    "description": "Search GoalStream for teams, leagues and matches.",
+    "noindex": true
+  },
+  "/profile": {
+    "title": "My profile — GoalStream",
+    "description": "Your GoalStream account.",
+    "noindex": true
+  },
+  "/login": {
+    "title": "Sign in — GoalStream",
+    "description": "Sign in to your GoalStream account.",
+    "noindex": true
+  },
+  "/signup": {
+    "title": "Create an account — GoalStream",
+    "description": "Create a free GoalStream account.",
+    "noindex": true
+  },
+  "/forgot-password": {
+    "title": "Reset your password — GoalStream",
+    "description": "Reset the password of your GoalStream account.",
+    "noindex": true
+  },
+  "/about": {
+    "title": "About GoalStream — Live Football Scores & Fixtures",
+    "description": "What GoalStream is, where it works, where its scores, news and highlights come from, and who builds it."
+  },
+  "/contact": {
+    "title": "Contact GoalStream — Support & Enquiries",
+    "description": "How to reach the GoalStream team: support requests, privacy questions and copyright notices, with our reply times."
+  },
+  "/privacy": {
+    "title": "Privacy Policy — GoalStream",
+    "description": "What personal data GoalStream collects on the website and the Android app, why, who processes it, how long it is kept and your rights."
+  },
+  "/terms": {
+    "title": "Terms of Use — GoalStream",
+    "description": "The rules for using the GoalStream website and app: accounts, acceptable use, third-party content, liability and changes."
+  },
+  "/cookies": {
+    "title": "Cookie Policy — GoalStream",
+    "description": "Every cookie and browser-storage item GoalStream uses, what it is for and how long it lasts. No advertising or tracking cookies."
+  },
+  "/copyright": {
+    "title": "Copyright & Takedown Notices — GoalStream",
+    "description": "How rights holders report content on GoalStream and how quickly we act on copyright and takedown notices."
+  },
+  "/disclaimer": {
+    "title": "Disclaimer & Data Sources — GoalStream",
+    "description": "Where GoalStream's scores, fixtures, news and highlights come from, and our independence from leagues, clubs and broadcasters."
+  },
+  "/delete-account": {
+    "title": "Delete Your GoalStream Account",
+    "description": "How to delete your GoalStream account on the website or in the Android app, what is removed and what is kept."
+  }
+}

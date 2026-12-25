@@ -1,0 +1,8 @@
+# GoalStream — https://goalstream.pro
+# Account, search and favourites pages are crawlable but carry
+# <meta name="robots" content="noindex">; blocking them here would hide that.
+User-agent: *
+Allow: /
+Disallow: /admin
+
+Sitemap: https://goalstream.pro/sitemap.xml
