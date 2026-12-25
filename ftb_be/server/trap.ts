@@ -4,7 +4,7 @@ import path from 'path';
 import jwt from 'jsonwebtoken';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { exec, query } from './db/pool.js';
-import { mailConfigured, sendMail } from './mail/mailer.js';
+import * as securityAlerts from './securityAlerts.js';
 import { dataDir } from './secretBox.js';
 
 /**
@@ -278,8 +278,6 @@ interface TrapEvent { kind: 'bait' | 'tripwire'; severity: Severity; tokenId: st
 let minuteStart = Date.now();
 let storedThisMinute = 0;
 let dropped = 0;
-const digest: { at: string; ip: string; path: string; kind: string }[] = [];
-let lastHighMail = 0;
 
 const ipOf = (req: Request) => (req as Request & { trapIp?: string }).trapIp ?? 'unknown';
 
@@ -306,67 +304,38 @@ async function record(req: Request, e: TrapEvent) {
     [e.kind, e.severity, e.tokenId, row.method, row.path, row.host || null, clip(ip, 64), row.userAgent || null, JSON.stringify({ ...e.detail, headers })],
   ).catch((err) => console.warn('[Trap] Could not store an event:', err.message));
 
+  const who = { ip, country: clip(req.get('cf-ipcountry'), 8) || null, userAgent: row.userAgent || null };
   if (e.severity === 'high') {
     console.warn(`[Trap] TRIPWIRE ${row.method} ${row.path} from ${ip} — ${JSON.stringify(e.detail)}`);
-    void alertNow(`Tripwire: a fake credential was used from ${ip}`, [
-      `Someone used a credential that exists only in the trap's fake files — this is an attacker, not a user.`,
-      ``,
-      `Time:       ${new Date().toISOString()}`,
-      `IP:         ${ip}`,
-      `Request:    ${row.method} ${row.host}${row.path}`,
-      `User agent: ${row.userAgent}`,
-      `Token id:   ${e.tokenId ?? '(JWT signed with the fake secret)'}`,
-      `Detail:     ${JSON.stringify(e.detail)}`,
-      ``,
-      `The IP is blocked for 24 hours. See Admin → Activity → Security for the visit that handed out this token.`,
-    ].join('\n'));
+    securityAlerts.raise({
+      level: 'critical', type: 'TRIPWIRE', key: `tripwire:${ip}:${e.tokenId ?? 'jwt'}`, ...who,
+      title: `Tripwire: a fake credential was used from ${ip}`,
+      what: 'Someone used a credential that exists only in the trap\'s fake files (or the honeypot) — this is an attacker, not a user. The address is blocked for 24 hours.',
+      details: {
+        Request: `${row.method} ${row.host}${row.path}`,
+        'Used via': e.detail.via,
+        'Token id': e.tokenId ?? '(JWT signed with the fake secret)',
+        'Username tried': e.detail.username,
+      },
+      action: 'Nothing urgent — they hold only fake data. In the Security page, search the token id to see which visit leaked it.',
+    });
   } else {
-    digest.push({ at: new Date().toISOString(), ip, path: row.path, kind: String(e.detail.bait ?? '') });
-    if (digest.length > 500) digest.shift();
+    securityAlerts.raise({
+      level: 'info', type: 'BAIT', key: `bait:${ip}`, ...who,
+      title: `Bait visit from ${ip}: ${row.method} ${row.path}`,
+      what: `A scanner requested an address only attackers try, and got a fake file. Blocked for ${blockMinutes()} minutes.`,
+      details: { Bait: e.detail.bait, 'Username tried': e.detail.tried_username, 'Password tried': e.detail.tried_password },
+    });
+  }
+  if (dropped && storedThisMinute === 1) {
+    securityAlerts.raise({ level: 'info', type: 'BAIT', key: 'bait:dropped', title: `${dropped} bait visits not stored (over TRAP_MAX_EVENTS_PER_MIN)`, what: 'A burst of scanner traffic exceeded the storage limit for a minute.' });
+    dropped = 0;
   }
 }
 
-const recipients = () => (process.env.ALERT_EMAIL ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-const esc = (s: string) => s.replace(/[<&]/g, (c) => (c === '<' ? '&lt;' : '&amp;'));
-
-async function mail(subject: string, text: string) {
-  const to = recipients();
-  if (!to.length || !mailConfigured()) return;
-  for (const addr of to) {
-    await sendMail({ to: addr, subject: `[GoalStream security] ${subject}`, text, html: `<pre style="font:14px/1.5 monospace;white-space:pre-wrap">${esc(text)}</pre>` })
-      .catch((err) => console.warn('[Trap] Alert email failed:', err.message));
-  }
-}
-
-/** Tripwires mail at once, at most one every 2 minutes (more are in the console). */
-export const alertSecurity = (subject: string, text: string) => alertNow(subject, text);
-
-async function alertNow(subject: string, text: string) {
-  if (Date.now() - lastHighMail < 120_000) return;
-  lastHighMail = Date.now();
-  await mail(subject, text);
-}
-
-/** Bait visits: one summary mail every 15 minutes, only when there were any. */
-async function sendDigest() {
-  if (!digest.length && !dropped) return;
-  const items = digest.splice(0);
-  const lost = dropped;
-  dropped = 0;
-  const byIp = new Map<string, number>();
-  for (const d of items) byIp.set(d.ip, (byIp.get(d.ip) ?? 0) + 1);
-  const top = [...byIp.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15);
-  await mail(`${items.length} bait visit${items.length === 1 ? '' : 's'} from ${byIp.size} IP${byIp.size === 1 ? '' : 's'}`, [
-    `Scanners requested trap addresses (fake .env, .git, login pages…). Each IP is blocked for ${blockMinutes()} min.`,
-    `This is routine internet noise; a TRIPWIRE mail means one of them actually used a fake credential.`,
-    ``,
-    `By IP:`,
-    ...top.map(([ip, n]) => `  ${ip.padEnd(40)} ${n}`),
-    ``,
-    `Latest:`,
-    ...items.slice(-20).map((d) => `  ${d.at}  ${d.ip.padEnd(18)} ${d.kind.padEnd(10)} ${d.path}`),
-    ...(lost ? [``, `${lost} more were not stored (over TRAP_MAX_EVENTS_PER_MIN).`] : []),
-  ].join('\n'));
+/** Serious honeypot events (server/honeypotIngest.ts) — mailed within a minute. */
+export function alertSecurity(input: Omit<securityAlerts.AlertInput, 'level'> & { level?: securityAlerts.Level }) {
+  securityAlerts.raise({ level: 'warning', ...input });
 }
 
 // ── Middleware ───────────────────────────────────────────────────────────────
@@ -470,6 +439,7 @@ export async function report() {
             SUM(kind = 'bait') AS bait_24h,
             SUM(kind = 'tripwire') AS tripwires_24h,
             SUM(kind = 'honeypot') AS honeypot_24h,
+            SUM(kind = 'attack' AND severity = 'high') AS attacks_24h,
             SUM(kind = 'honeypot' AND severity = 'high') AS honeypot_high_24h,
             COUNT(DISTINCT ip) AS ips_24h
        FROM security_events WHERE created_at >= UTC_TIMESTAMP() - INTERVAL 1 DAY`,
@@ -489,9 +459,11 @@ export async function report() {
       events_24h: Number(summary?.events_24h ?? 0), bait_24h: Number(summary?.bait_24h ?? 0),
       tripwires_24h: Number(summary?.tripwires_24h ?? 0), ips_24h: Number(summary?.ips_24h ?? 0),
       honeypot_24h: Number(summary?.honeypot_24h ?? 0), honeypot_high_24h: Number(summary?.honeypot_high_24h ?? 0),
+      attacks_24h: Number(summary?.attacks_24h ?? 0),
       blocked_requests_since_start: blockedHits,
     },
     enabled: enabled(),
+    alert_recipients: securityAlerts.recipients(),
     block_minutes: blockMinutes(),
     blocked: blockedList(),
     top_ips: topIps,
@@ -504,7 +476,6 @@ export function start() {
   if (started) return;
   started = true;
   trapSecret();
-  setInterval(() => void sendDigest(), 15 * 60_000).unref();
   const prune = () => exec('DELETE FROM security_events WHERE created_at < UTC_TIMESTAMP() - INTERVAL ? DAY', [KEEP_DAYS]).catch(() => {});
   setInterval(prune, 6 * 3600_000).unref();
   void prune();

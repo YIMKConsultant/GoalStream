@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import * as securityAlerts from './securityAlerts.js';
 import { trustedIp } from './auth.js';
 
 /**
@@ -37,6 +38,8 @@ export function rateLimit(req: Request, res: Response, next: NextFunction) {
   h.count += 1;
   if (h.count > max) {
     res.setHeader('Retry-After', String(Math.ceil((h.resetAt - now) / 1000)));
+    // Once per window per address is enough for the alert.
+    if (h.count === max + 1) securityAlerts.rateLimited({ ip, country: req.get('cf-ipcountry') ?? null, userAgent: req.get('user-agent') ?? null }, req.originalUrl);
     return res.status(429).json({ code: 'RATE_LIMITED', detail: 'Too many requests. Please slow down and try again shortly.' });
   }
   next();

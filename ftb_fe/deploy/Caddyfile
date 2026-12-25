@@ -27,6 +27,12 @@
 # Cloudflare dashboard: SSL/TLS mode "Full (strict)"; leave "Always Use HTTPS"
 # off (Caddy redirects itself, and certificate renewal needs plain HTTP).
 {
+	# Caddy's admin API on a socket only Caddy can open (/run/caddy is 0700,
+	# owner caddy — systemd drop-in installed by deploy-caddy.sh), instead of
+	# localhost:2019, which every process on the machine could reach and use
+	# to rewrite this config.
+	admin unix//run/caddy/admin.sock
+
 	servers {
 		import cloudflare-ips.caddy
 		client_ip_headers CF-Connecting-IP

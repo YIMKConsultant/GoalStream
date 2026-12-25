@@ -168,19 +168,36 @@ mkdir -p "$BACKUP_DIR"
 [ -f "$CADDY_DIR/site.caddy" ] && cp "$CADDY_DIR/site.caddy" "$BACKUP_DIR/site.caddy.$STAMP"
 ok "running config backed up to $BACKUP_DIR (*.$STAMP)"
 
+# Moving Caddy's admin API from localhost:2019 to its private socket can't be
+# done with a reload (reload talks to the admin address of the NEW config,
+# which doesn't exist yet), so that one switch — and a rollback across it —
+# restarts Caddy instead: a second or two of downtime, once.
+ADMIN_SWITCH=0
+grep -q 'admin unix//run/caddy/admin.sock' "$CADDY_DIR/Caddyfile" 2>/dev/null || ADMIN_SWITCH=1
+apply_caddy() { if [ $ADMIN_SWITCH = 1 ]; then systemctl restart caddy; else reload_caddy; fi; }
+
 restore() {
   warn "rolling back to the backup…"
   if [ -f "$BACKUP_DIR/Caddyfile.$STAMP" ]; then cp "$BACKUP_DIR/Caddyfile.$STAMP" "$CADDY_DIR/Caddyfile"; fi
   if [ -f "$BACKUP_DIR/site.caddy.$STAMP" ]; then cp "$BACKUP_DIR/site.caddy.$STAMP" "$CADDY_DIR/site.caddy"; else rm -f "$CADDY_DIR/site.caddy"; fi
-  reload_caddy && ok "previous config restored — the site is as it was" || warn "reload after rollback failed: check 'journalctl -u caddy'"
+  apply_caddy && ok "previous config restored — the site is as it was" || warn "reload after rollback failed: check 'journalctl -u caddy'"
   exit 1
 }
+
+# The private folder for the admin socket: created by systemd for Caddy, mode 0700.
+mkdir -p /etc/systemd/system/caddy.service.d
+cat > /etc/systemd/system/caddy.service.d/goalstream-admin.conf <<'UNIT'
+[Service]
+RuntimeDirectory=caddy
+RuntimeDirectoryMode=0700
+UNIT
+systemctl daemon-reload
 
 install -m 0644 "$STAGE/Caddyfile" "$CADDY_DIR/Caddyfile"
 install -m 0644 "$STAGE/site.caddy" "$CADDY_DIR/site.caddy"
 install -m 0644 "$HERE/cloudflare-ips.caddy" "$CADDY_DIR/cloudflare-ips.caddy"
-reload_caddy || restore
-ok "Caddy reloaded (graceful, no downtime)"
+apply_caddy || restore
+[ $ADMIN_SWITCH = 1 ] && ok "Caddy restarted (admin API moved to its private socket)" || ok "Caddy reloaded (graceful, no downtime)"
 
 # ── 3. Test through this server's Caddy, roll back on failure ────────────────
 echo; echo "3. Live checks"

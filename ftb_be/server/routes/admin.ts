@@ -1,5 +1,7 @@
 import * as crashes from '../db/crashes.js';
 import * as trap from '../trap.js';
+import * as securityAlerts from '../securityAlerts.js';
+import { mailConfigured } from '../mail/mailer.js';
 import express, { Router, type NextFunction, type Request, type Response } from 'express';
 import { ROLES, users, type Role } from '../db/users.js';
 import { sessions } from '../db/sessions.js';
@@ -215,6 +217,22 @@ adminRouter.get('/crashes', requirePermission('activity'), route(async (req, res
 // The trap (server/trap.ts): bait visits, tripwires and blocked IPs.
 adminRouter.get('/security', requirePermission('activity'), route(async (_req, res) => {
   res.json(await trap.report());
+}));
+
+/** Sends a test security alert right away, to check the emails arrive. A change, so API settings at edit. */
+adminRouter.post('/security/test-alert', requirePermission('settings'), route(async (req, res) => {
+  const to = securityAlerts.recipients();
+  securityAlerts.raise({
+    level: 'critical', type: 'TEST', key: `test:${Date.now()}`,
+    ip: trustedIp(req), country: req.get('cf-ipcountry') ?? null, userAgent: req.get('user-agent') ?? null,
+    title: 'Test alert from the admin console',
+    what: `${req.user!.username} sent this test to check that security alerts reach you. Real alerts look like this.`,
+    details: { 'Sent by': req.user!.username, Recipients: to },
+    action: 'Nothing — this is a test.',
+  });
+  await securityAlerts.flushUrgent();
+  await log(req, 'security.test_alert', undefined, { recipients: to });
+  res.json({ ok: true, recipients: to, mail_configured: mailConfigured() });
 }));
 
 /** Lift a trap block early (e.g. your own IP after testing). A change, so API settings at edit. */

@@ -13,7 +13,7 @@
     "env:open": "node scripts/env.mjs open",
     "env:check": "node scripts/env.mjs check",
     "db:schema": "tsx server/db/applySchema.ts",
-    "test": "tsx --test server/honeypotIngest.test.ts server/envCrypt.test.ts server/trap.test.ts server/permissions.test.ts server/ads/ads.test.ts server/news.test.ts server/logos.test.ts server/highlights.test.ts server/matchHighlights.test.ts server/espnFixtures.test.ts server/rapidApi.test.ts server/rapidApiSchedule.test.ts server/popularity.test.ts server/quotaBudget.test.ts server/streams/relay.test.ts server/db/apiCalls.test.ts server/maintenance.test.ts server/db/crashes.test.ts server/feedPatch.test.ts server/timeRange.test.ts server/db/rangeReports.test.ts"
+    "test": "tsx --test server/securityAlerts.test.ts server/honeypotIngest.test.ts server/envCrypt.test.ts server/trap.test.ts server/permissions.test.ts server/ads/ads.test.ts server/news.test.ts server/logos.test.ts server/highlights.test.ts server/matchHighlights.test.ts server/espnFixtures.test.ts server/rapidApi.test.ts server/rapidApiSchedule.test.ts server/popularity.test.ts server/quotaBudget.test.ts server/streams/relay.test.ts server/db/apiCalls.test.ts server/maintenance.test.ts server/db/crashes.test.ts server/feedPatch.test.ts server/timeRange.test.ts server/db/rangeReports.test.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

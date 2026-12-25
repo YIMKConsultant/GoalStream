@@ -20,6 +20,8 @@
 #      machine — and deletes the plain .env and the plain key
 #   4. installs deploy/goalstream-api.service, stops the old pm2 "ftbbe",
 #      starts the service and checks /api/health
+#   5. installs the daily backup (goalstream-backup.service + .timer), which
+#      opens the encrypted settings the same way the API does
 set -euo pipefail
 
 APP_USER=goalstream
@@ -106,6 +108,11 @@ if [ $APPLY = 1 ]; then
     pm2 delete ftbbe >/dev/null && pm2 save >/dev/null && ok "old pm2 process ftbbe (root) stopped"
   fi
   systemctl enable --now goalstream-api
+  sed "s#/usr/bin/node#$NODE#" "$API/deploy/goalstream-backup.service" > /etc/systemd/system/goalstream-backup.service
+  install -m 644 "$API/deploy/goalstream-backup.timer" /etc/systemd/system/goalstream-backup.timer
+  systemctl daemon-reload
+  systemctl enable --now goalstream-backup.timer
+  ok "daily backup timer on (03:15) — set BACKUP_KEY in the settings, and copy backups/ off the server"
   for _ in $(seq 1 30); do curl -fs "http://127.0.0.1:$PORT/api/health" | grep -q '"ok":true' && break; sleep 1; done
   if curl -fs "http://127.0.0.1:$PORT/api/health" | grep -q '"ok":true'; then
     ok "goalstream-api is running as $APP_USER and healthy on 127.0.0.1:$PORT"

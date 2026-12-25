@@ -1,5 +1,6 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import * as trap from '../trap.js';
+import * as securityAlerts from '../securityAlerts.js';
 import { users } from '../db/users.js';
 import { sessions } from '../db/sessions.js';
 import { logAuth } from '../db/events.js';
@@ -148,12 +149,17 @@ authRouter.post('/password/forgot', route(async (req, res) => {
   const email = normalizeEmail(req.body?.email);
   if (!EMAIL_RE.test(email)) return res.status(422).json({ detail: 'Enter a valid email address' });
   const user = await users.byEmail(email);
-  if (!user) return res.status(404).json({ code: 'EMAIL_NOT_FOUND', detail: 'No account uses this email. Check it, or create an account.' });
-  if (user.status !== 'active') return res.status(403).json({ code: 'ACCOUNT_DISABLED', detail: 'This account has been disabled.' });
-
   const meta = requestMeta(req);
   const check = await canSend('reset', email, meta.ip);
   if ('retryAfter' in check) return throttled(res, check);
+
+  // The same answer whether or not an account uses this email, so the form
+  // can't be used to find out who is registered (sign-in already works this
+  // way). No code is sent then; the short pause matches the time a send takes.
+  if (!user || user.status !== 'active') {
+    await new Promise((r) => setTimeout(r, 400 + Math.floor(Math.random() * 500)));
+    return res.json({ email, expires_at: new Date(Date.now() + OTP_TTL_SECONDS * 1000).toISOString(), ttl_seconds: OTP_TTL_SECONDS, resend_after: 30 });
+  }
 
   const otp = await createOtp('reset', email, { ip: meta.ip, client: meta.client });
   if (!(await sendCodeOr502(res, otp.id, resetCodeMail(email, user.username, otp.code, Math.round(OTP_TTL_SECONDS / 60))))) return;
@@ -214,8 +220,10 @@ authRouter.post('/login', route(async (req, res) => {
   // used to discover which usernames exist.
   if (!found || !(await verifyPassword(password, found.password_hash))) {
     recordFailure(meta.ip);
-    if (found) await users.recordFailure(found.id, ACCOUNT_MAX_FAILURES, ACCOUNT_LOCK_MIN);
+    const locked = found ? await users.recordFailure(found.id, ACCOUNT_MAX_FAILURES, ACCOUNT_LOCK_MIN) : 0;
     await logAuth('login_failed', { userId: found?.id ?? null, username: login, ...meta });
+    securityAlerts.loginFailed({ ip: meta.ip, country: meta.country, userAgent: meta.userAgent }, login,
+      found ? { id: found.id, username: found.username, role: found.role } : null, locked);
     return res.status(401).json({ detail: 'Invalid username or password' });
   }
   clearFailures(meta.ip);
@@ -312,6 +320,7 @@ authRouter.post('/login/verify', route(async (req, res) => {
   const r = await verifyOtp('admin_login', ctx.user.email, code);
   if (!('id' in r)) {
     await logAuth('admin_2fa_failed', { userId: ctx.user.id, username: ctx.user.username, ...meta });
+    securityAlerts.adminCodeFailed({ ip: meta.ip, country: meta.country, userAgent: meta.userAgent }, { id: ctx.user.id, username: ctx.user.username });
     return otpError(res, r);
   }
   // The newest code for this inbox must belong to this very sign-in.

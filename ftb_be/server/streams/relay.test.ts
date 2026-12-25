@@ -47,3 +47,19 @@ test('the app gets no plain-http links: http HLS is relayed, other http media is
   assert.deepEqual(out[1].headers, { referer: 'https://p/' });
   assert.ok(out.every((s) => !String(s.url).startsWith('http://')));
 });
+
+test('private-address guard: IPv4 hidden inside IPv6 is unwrapped and blocked', async () => {
+  const { privateIp } = await import('./relay.js');
+  const host = (u: string) => new URL(u).hostname.replace(/^\[|\]$/g, '');
+  for (const u of [
+    'http://127.0.0.1/', 'http://10.1.2.3/', 'http://169.254.169.254/', 'http://100.64.0.1/', 'http://0.0.0.0/',
+    'http://[::1]/', 'http://[::]/', 'http://[fe80::1]/', 'http://[fd00::1]/', 'http://[ff02::1]/',
+    'http://[::ffff:127.0.0.1]:3306/', 'http://[::ffff:169.254.169.254]/', 'http://[::127.0.0.1]/',
+    'http://[64:ff9b::127.0.0.1]/', 'http://[64:ff9b::a9fe:a9fe]/', 'http://[2002:7f00:1::]/', 'http://[2002:a9fe:a9fe::1]/',
+    'http://[2001:0:4136:e378:8000:63bf:3fff:fdd2]/', 'http://[2001:db8::1]/', 'http://[64:ff9b:1::1]/',
+  ]) assert.equal(privateIp(host(u)), true, u);
+  for (const u of ['http://8.8.8.8/', 'http://1.1.1.1/', 'http://[2606:4700:4700::1111]/', 'http://[2001:4860:4860::8888]/', 'http://[::ffff:8.8.8.8]/', 'http://[2002:808:808::]/']) {
+    assert.equal(privateIp(host(u)), false, u);
+  }
+  assert.equal(privateIp('not-an-ip'), true);
+});

@@ -1,0 +1,12 @@
+# Runs goalstream-backup.service every day at 03:15 (server time), and after a
+# boot if a run was missed. Check: systemctl list-timers goalstream-backup
+[Unit]
+Description=Daily GoalStream backup
+
+[Timer]
+OnCalendar=*-*-* 03:15:00
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import express, { Router, type Request, type Response } from 'express';
 import { exec } from './db/pool.js';
 import { alertSecurity, block, credentialsFor, decoyJwtSecret, newTokenId } from './trap.js';
+import { trustedIp } from './auth.js';
 
 /**
  * /api/honeypot — where the separate honeypot server (../honeypot) reports
@@ -86,6 +87,13 @@ honeypotRouter.use((req, res, next) => {
   if (!secret()) return res.status(404).json({ detail: 'Not found' });
   const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
   if (!validSignature(raw, String(req.get('x-honeypot-timestamp') ?? ''), String(req.get('x-honeypot-signature') ?? ''))) {
+    const ip = trustedIp(req);
+    alertSecurity({
+      type: 'HONEYPOT', key: `hpsig:${ip}`, ip, country: req.get('cf-ipcountry') ?? null, userAgent: req.get('user-agent') ?? null,
+      title: `Forged report to the honeypot address from ${ip}`,
+      what: 'A request to /api/honeypot came without a valid signature. Either the honeypot\'s secret no longer matches, or someone is probing the endpoint.',
+      action: 'If your honeypot stopped reporting, check HONEYPOT_SECRET is the same on both servers. Otherwise nothing: the request was refused.',
+    });
     return res.status(401).json({ detail: 'Bad signature' });
   }
   try {
@@ -123,13 +131,20 @@ honeypotRouter.post('/ingest', (req: Request, res: Response) => {
     )
     : Promise.resolve();
   write.then(() => {
-    if (high.length) {
-      void alertSecurity(`Honeypot ${honeypot}: ${high.length} serious event${high.length === 1 ? '' : 's'}`, [
-        `Attackers on the honeypot did something worth a look (malware download, exploit attempt, …).`,
-        `Nothing ran: the honeypot only pretends. Details in Admin → Activity → Security.`,
-        ``,
-        ...high.slice(0, 25).map((e) => `  ${clip(e.at, 24)}  ${clip(e.ip, 40).padEnd(18)} ${clip(e.proto, 10).padEnd(8)} ${clip(e.summary, 160)}`),
-      ].join('\n'));
+    for (const e of high.slice(0, 50)) {
+      const d = (e.detail ?? {}) as Record<string, unknown>;
+      alertSecurity({
+        type: 'HONEYPOT', key: `hp:${e.ip}:${clip(e.proto, 10)}:${clip(e.kind, 20)}`,
+        ip: e.ip, userAgent: e.client ?? null,
+        title: `Honeypot ${honeypot}: ${clip(e.proto, 10).toUpperCase()} ${clip(e.kind, 20) || 'event'} from ${e.ip}`,
+        what: `${clip(e.summary, 300)} — nothing ran: the honeypot only pretends. The address is blocked from the real site too.`,
+        details: {
+          Honeypot: honeypot, Service: `${clip(e.proto, 10)}${e.port ? ` port ${e.port}` : ''}`,
+          'Malware links': Array.isArray(d.urls) ? (d.urls as string[]).slice(0, 5) : undefined,
+          Command: d.command, Image: d.image, 'Container command': d.cmd,
+        },
+        action: 'Nothing needed. Malware links can be reported to URLhaus (urlhaus.abuse.ch); the address to its host\'s abuse contact.',
+      });
     }
     res.json({ ok: true, stored: kept.length, dropped: rows.length - kept.length, invalid: events.length - rows.length });
   }).catch((err) => {

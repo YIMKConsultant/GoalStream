@@ -89,7 +89,7 @@ class GoalStreamApi {
   Future<({String token, User user})> signupVerify(String email, String code) async =>
       _session(await _client.post('/auth/signup/verify', {'email': email, 'code': code}));
 
-  /// Forgot password step 1: emails a code. `EMAIL_NOT_FOUND` when no account uses it.
+  /// Forgot password step 1: emails a code. The answer is the same whether or not an account uses the email.
   Future<OtpSent> forgotPassword(String email) async => OtpSent.fromJson(Json.map(await _client.post('/auth/password/forgot', {'email': email})));
 
   /// Step 2: the code is right → a short-lived token for choosing the new password.

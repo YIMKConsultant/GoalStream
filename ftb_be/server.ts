@@ -20,7 +20,7 @@ import { publicMatch, publicMatches, publicStatus } from './server/publicView.js
 import { getNews } from './server/news.js';
 import { getHighlights, highlightForMatch } from './server/highlights.js';
 import * as matchHighlights from './server/matchHighlights.js';
-import { rateLimit } from './server/rateLimit.js';
+import { createLimiter, rateLimit } from './server/rateLimit.js';
 import { applySchema } from './server/db/applySchema.js';
 import { migrateMatchIds } from './server/db/migrateMatchIds.js';
 import { pool } from './server/db/pool.js';
@@ -35,6 +35,7 @@ import * as monitor from './server/monitor.js';
 import * as crashes from './server/db/crashes.js';
 import { sendCachedJson } from './server/microCache.js';
 import * as trap from './server/trap.js';
+import * as securityAlerts from './server/securityAlerts.js';
 import { honeypotRouter } from './server/honeypotIngest.js';
 
 /**
@@ -226,7 +227,10 @@ async function startServer() {
 
   // Crash reports from the app and the website (Admin → Activity → Crashes).
   // Anonymous; the body is scrubbed of emails, tokens and query strings.
-  app.post('/api/crash', async (req, res) => {
+  // Anonymous, so capped per address: a real app or page sends a handful at most,
+  // and a flood would fill the table and set off false crash alerts.
+  const crashLimiter = createLimiter({ windowMs: 60 * 60 * 1000, max: 30, message: 'Too many crash reports from this address.' });
+  app.post('/api/crash', crashLimiter, async (req, res) => {
     const b = req.body ?? {};
     const platform = ['android', 'ios', 'web'].includes(b.platform) ? b.platform : null;
     const message = typeof b.message === 'string' ? b.message.trim() : '';
@@ -464,6 +468,7 @@ async function startServer() {
   // Finds each finished fixture's highlight on YouTube (YOUTUBE_API_KEY) and keeps it in MySQL.
   matchHighlights.start();
   trap.start();
+  securityAlerts.start();
 
   // 127.0.0.1 by default: only Caddy on this machine can reach the API, so
   // the port is never open to the internet even without a firewall.

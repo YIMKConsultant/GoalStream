@@ -79,7 +79,11 @@ function resolveCountry(ip: string, hint?: string) {
   if (geoTried.has(ip) || isLocal(ip)) return;
   geoTried.add(ip);
   const code = (hint || '').trim().toUpperCase();
-  if (code && code !== 'XX') geo.set(ip, { country: code, code });
+  if (code && code !== 'XX') { geo.set(ip, { country: code, code }); return; }
+  // No outside lookups unless switched on: sending visitors' IPs to a third
+  // party (over plain http) is a privacy problem, and Cloudflare already says
+  // the country (CF-IPCountry). GEO_LOOKUP=ip-api turns the old lookup back on.
+  if ((process.env.GEO_LOOKUP ?? '').trim().toLowerCase() !== 'ip-api') { geo.set(ip, { country: 'Unknown', code: '??' }); return; }
 
   const lookup = fetch(`http://ip-api.com/json/${encodeURIComponent(ip)}?fields=status,country,countryCode`, {
     signal: AbortSignal.timeout(GEO_TIMEOUT_MS),

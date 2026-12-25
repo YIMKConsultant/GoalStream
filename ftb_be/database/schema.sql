@@ -693,7 +693,7 @@ DELIMITER ;
 CREATE TABLE IF NOT EXISTS security_events (
   id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  kind        ENUM('bait','tripwire','honeypot') NOT NULL,
+  kind        ENUM('bait','tripwire','honeypot','attack') NOT NULL,
   severity    ENUM('low','high')      NOT NULL,
   token_id    CHAR(8)      NULL,                             -- the fake credentials handed out / used
   method      VARCHAR(10)  NOT NULL,
@@ -708,4 +708,4 @@ CREATE TABLE IF NOT EXISTS security_events (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Events reported by the separate honeypot server (server/honeypotIngest.ts).
-ALTER TABLE security_events MODIFY kind ENUM('bait','tripwire','honeypot') NOT NULL;
+ALTER TABLE security_events MODIFY kind ENUM('bait','tripwire','honeypot','attack') NOT NULL;

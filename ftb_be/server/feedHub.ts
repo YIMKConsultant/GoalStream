@@ -106,6 +106,22 @@ export function attachFeedHub(httpServer: HttpServer) {
     return building;
   }
 
+  // One person can't hold hundreds of live connections: at most
+  // SOCKET_MAX_PER_IP (default 50 — mobile carriers share one IP between many phones) per address; the rest are refused.
+  const perIp = new Map<string, number>();
+  const maxPerIp = Math.max(1, Number(process.env.SOCKET_MAX_PER_IP) || 50);
+  io.use((socket, next) => {
+    const ip = clientIp(socket.handshake.headers, socket.handshake.address);
+    const n = perIp.get(ip) ?? 0;
+    if (n >= maxPerIp) return next(new Error('Too many connections from this address'));
+    perIp.set(ip, n + 1);
+    socket.once('disconnect', () => {
+      const left = (perIp.get(ip) ?? 1) - 1;
+      if (left <= 0) perIp.delete(ip); else perIp.set(ip, left);
+    });
+    next();
+  });
+
   io.on('connection', (socket) => {
     // Every open tab holds one socket, so this is also how presence knows who
     // is on the site between HTTP requests.
@@ -133,7 +149,12 @@ export function attachFeedHub(httpServer: HttpServer) {
     viewers += 1;
     void rapidApiService.viewersChanged(viewers).finally(() => void tick(true));
 
+    // Pull-to-refresh: at most once every 5 s per connection — each one rebuilds
+    // and resends the whole snapshot, so spamming it would load the server.
+    let lastRefresh = 0;
     socket.on('feed:refresh', async () => {
+      if (Date.now() - lastRefresh < 5000) return;
+      lastRefresh = Date.now();
       if (maintenance.isOn()) { socket.emit('maintenance', maintenance.publicView()); return; }
       await tick(true);
       // Tell the requester it finished even when nothing changed.

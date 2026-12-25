@@ -84,7 +84,7 @@ One Ubuntu server behind Cloudflare:
 | Update the website | `bash deploy/update.sh` in `ftb_fe`, as `goalstream`, then `sudo bash deploy/sign-profile.sh` |
 | Install or change Caddy | `sudo bash ftb_fe/deploy/deploy-caddy.sh --apply` |
 | Refresh Cloudflare's ranges (monthly) | `sudo bash ftb_fe/deploy/update-cloudflare-ips.sh --install` |
-| Back up (daily, by cron) | `node scripts/backup.mjs` in `ftb_be`; needs `BACKUP_KEY`, and the backups must be copied off the server |
+| Back up | daily at 03:15 by the `goalstream-backup` timer (installed by `install-server.sh`); needs `BACKUP_KEY`. Copy `ftb_be/backups/` off the server. Run one now: `sudo systemctl start goalstream-backup` |
 
 Step-by-step: **[ftb_be/deploy/SECURITY.md](ftb_be/deploy/SECURITY.md)**, the server and security runbook, and **[launch-evidence/docs/LAUNCH_RUNBOOK.md](launch-evidence/docs/LAUNCH_RUNBOOK.md)** for launch day, match days, rollback and incidents.
 

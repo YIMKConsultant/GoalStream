@@ -12,8 +12,10 @@
  * backup is refused, because it holds every user's data; BACKUP_ALLOW_PLAIN=1
  * overrides that for a local test only. Backups older than BACKUP_KEEP_DAYS (default 14) are deleted.
  *
- * Schedule it (Linux): crontab -e →
- *   15 3 * * *  cd /srv/goalstream/ftb_be && node scripts/backup.mjs >> backups/backup.log 2>&1
+ * On the server it runs daily from systemd (deploy/goalstream-backup.service
+ * + .timer, installed by install-server.sh) — not cron: only a systemd service
+ * can open the encrypted settings (.env.enc). Run one now with
+ *   sudo systemctl start goalstream-backup     (log: journalctl -u goalstream-backup)
  * and copy backups/ off the server (rclone / rsync) — a backup on the same
  * disk is not a backup.
  *

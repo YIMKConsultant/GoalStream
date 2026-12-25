@@ -70,20 +70,62 @@ export function relayPath(url: string, headers?: Record<string, string>, name = 
 }
 
 // ── Private-network guard ─────────────────────────────────────────────────
+//
+// Only public internet addresses may be fetched. IPv6 can carry an IPv4
+// address inside it (::ffff:7f00:1 is 127.0.0.1, 64:ff9b::a9fe:a9fe is the
+// cloud metadata address), so those are unwrapped and checked as IPv4, and
+// every other IPv6 address must be ordinary global unicast (2000::/3).
 
-function privateV4(ip: string): boolean {
-  const [a, b] = ip.split('.').map(Number);
-  return a === 0 || a === 10 || a === 127 || a >= 224 ||
-    (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||
-    (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 198 && (b === 18 || b === 19));
+const BLOCKED_V4 = new net.BlockList();
+for (const [ip, bits] of [
+  ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12],
+  ['192.0.0.0', 24], ['192.0.2.0', 24], ['192.88.99.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15],
+  ['198.51.100.0', 24], ['203.0.113.0', 24], ['224.0.0.0', 4], ['240.0.0.0', 4],
+] as const) BLOCKED_V4.addSubnet(ip, bits, 'ipv4');
+
+const BLOCKED_V6 = new net.BlockList();
+for (const [ip, bits] of [
+  ['2001::', 32],        // Teredo (tunnels to any IPv4)
+  ['2001:db8::', 32],    // documentation
+  ['2001:10::', 28],     // ORCHID
+] as const) BLOCKED_V6.addSubnet(ip, bits, 'ipv6');
+
+/** The 8 groups of an IPv6 address as numbers, or null. */
+function v6Groups(ip: string): number[] | null {
+  let s = ip.toLowerCase().split('%')[0];
+  const dotted = /(\d+\.\d+\.\d+\.\d+)$/.exec(s);
+  if (dotted) {
+    if (!net.isIPv4(dotted[1])) return null;
+    const [a, b, c, d] = dotted[1].split('.').map(Number);
+    s = s.slice(0, -dotted[1].length) + `${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
+  }
+  const [head, tail] = s.split('::');
+  if (s.split('::').length > 2) return null;
+  const h = head ? head.split(':') : [];
+  const t = tail !== undefined && tail ? tail.split(':') : [];
+  const fill = s.includes('::') ? 8 - h.length - t.length : 0;
+  const all = [...h, ...Array(Math.max(fill, 0)).fill('0'), ...t];
+  if (all.length !== 8 || all.some((g) => !/^[0-9a-f]{1,4}$/.test(g))) return null;
+  return all.map((g) => parseInt(g, 16));
 }
 
-function privateIp(ip: string): boolean {
-  if (net.isIPv4(ip)) return privateV4(ip);
-  const v6 = ip.toLowerCase();
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(v6);
-  if (mapped) return privateV4(mapped[1]);
-  return v6 === '::' || v6 === '::1' || /^f[cd]/.test(v6) || /^fe[89ab]/.test(v6) || /^ff/.test(v6);
+const v4From = (hi: number, lo: number) => `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`;
+
+/** True for any address that is not plain public internet. Exported for tests. */
+export function privateIp(ip: string): boolean {
+  if (net.isIPv4(ip)) return BLOCKED_V4.check(ip, 'ipv4');
+  if (!net.isIPv6(ip)) return true;
+  const g = v6Groups(ip);
+  if (!g) return true;
+  const zeros = (n: number) => g.slice(0, n).every((x) => x === 0);
+  // IPv4 inside IPv6: mapped (::ffff:a.b.c.d), compatible (::a.b.c.d), NAT64 (64:ff9b::a.b.c.d), 6to4 (2002:aabb:ccdd::).
+  if (zeros(5) && (g[5] === 0xffff || g[5] === 0)) return g[6] === 0 && g[7] <= 1 ? true : privateIp(v4From(g[6], g[7]));
+  if (g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every((x) => x === 0)) return privateIp(v4From(g[6], g[7]));
+  if (g[0] === 0x64 && g[1] === 0xff9b && g[2] === 1) return true;   // local-use NAT64
+  if (g[0] === 0x2002) return privateIp(v4From(g[1], g[2]));
+  // Everything else must be global unicast 2000::/3, minus the special blocks above.
+  if ((g[0] & 0xe000) !== 0x2000) return true;
+  return BLOCKED_V6.check(ip, 'ipv6');
 }
 
 const hostVerdicts = new Map<string, { ok: boolean; at: number }>();
