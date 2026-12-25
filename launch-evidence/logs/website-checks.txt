@@ -1,0 +1,69 @@
+Website checks against the production build served with deploy/site.caddy's headers — 2026-10-29T15:44:34Z
+
+== SEC-02/03 response headers of the home page
+HTTP/1.1 200 OK
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+Content-Security-Policy: default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: wss: http: ws:; frame-src https:; worker-src 'self' blob:; font-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+Cross-Origin-Opener-Policy: same-origin
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+X-Frame-Options: SAMEORIGIN
+Content-Type: text/html; charset=utf-8
+Cache-Control: public, max-age=0, must-revalidate
+
+== SEO-10 trailing slash → one address
+/live/ -> HTTP 308 Location: http://localhost:5173/live
+== WEB-12/SEO-09 unknown address → real 404
+/nope -> HTTP 404
+== Pages served as prerendered HTML with their own title (SEO-01/02)
+/                HTTP 200  <title>GoalStream — Live Football Scores, Fixtures &amp; Results</title>
+/live            HTTP 200  <title>Live Football Matches Right Now — GoalStream</title>
+/privacy         HTTP 200  <title>Privacy Policy — GoalStream</title>
+/terms           HTTP 200  <title>Terms of Use — GoalStream</title>
+/cookies         HTTP 200  <title>Cookie Policy — GoalStream</title>
+/copyright       HTTP 200  <title>Copyright &amp; Takedown Notices — GoalStream</title>
+/disclaimer      HTTP 200  <title>Disclaimer &amp; Data Sources — GoalStream</title>
+/contact         HTTP 200  <title>Contact GoalStream — Support &amp; Enquiries</title>
+/about           HTTP 200  <title>About GoalStream — Live Football Scores &amp; Fixtures</title>
+/delete-account  HTTP 200  <title>Delete Your GoalStream Account</title>
+/app             HTTP 200  <title>Get the GoalStream App for Android &amp; iPhone</title>
+== Canonical + language on /privacy
+<html lang="en-GB"
+<link rel="canonical" href="https://goalstream.pro/privacy" />
+== SEO-05 robots.txt
+# GoalStream — https://goalstream.pro
+# Account, search and favourites pages are crawlable but carry
+# <meta name="robots" content="noindex">; blocking them here would hide that.
+User-agent: *
+Allow: /
+Disallow: /admin
+
+Sitemap: https://goalstream.pro/sitemap.xml
+
+== SEO-06 sitemap.xml (URL count, legal pages included?)
+109
+<loc>https://goalstream.pro/privacy</loc>
+<loc>https://goalstream.pro/terms</loc>
+<loc>https://goalstream.pro/delete-account</loc>
+== GP-24 /.well-known/assetlinks.json
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+Content-Type: application/json
+      "package_name": "com.goalstream.app",
+        "B3:ED:74:26:75:D9:1E:EC:52:22:4F:E6:14:91:DD:B9:9E:97:1B:DB:70:AD:63:75:B9:29:08:B1:BE:67:45:65"
+== SEC-23 /.well-known/security.txt
+Contact: mailto:security@goalstream.pro
+Expires: 2027-10-29T00:00:00.000Z
+== PWA-01 manifest icons
+"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"
+"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"
+"src": "/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"
+"src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"
+"src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any"
+== PWA-02/08 service worker is stamped per build and never cached
+Cache-Control: no-cache
+const BUILD = '20261029154417';
+== SEC-15 nothing secret is published in dist/
+. .. .well-known 404.html about.html app.html apple-touch-icon.png assets contact.html cookies.html copyright.html delete-account.html disclaimer.html favicon.ico favorites.html forgot-password.html highlights.html icon-192.png icon-512.png icon-maskable-192.png icon-maskable-512.png index.html league leagues.html live.html llms.txt login.html manifest.webmanifest news.html offline.html offline.js og-image.jpg privacy.html profile.html robots.txt scores.html search.html signup.html sitemap.xml spa.html sw.js teams.html terms.html upcoming.html 
+source maps in dist/assets: 0

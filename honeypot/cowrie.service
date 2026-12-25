@@ -1,0 +1,42 @@
+# Cowrie, the fake SSH server (https://github.com/cowrie/cowrie). Installed by install.sh.
+# Listens on 2222; port 22 is redirected to it by install.sh --ssh-trap.
+# The kernel cage in install.sh blocks every outgoing connection it tries.
+[Unit]
+Description=Cowrie SSH honeypot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cowrie
+Group=cowrie
+WorkingDirectory=/opt/cowrie
+Environment=PYTHONPATH=/opt/cowrie/src
+ExecStart=/opt/cowrie/cowrie-env/bin/python /opt/cowrie/cowrie-env/bin/twistd --umask=0022 --nodaemon --pidfile= -l - cowrie
+Restart=always
+RestartSec=5
+
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ReadWritePaths=/opt/cowrie/var
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+MemoryMax=768M
+
+[Install]
+WantedBy=multi-user.target

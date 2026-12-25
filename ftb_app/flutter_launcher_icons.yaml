@@ -1,0 +1,11 @@
+# Regenerates launcher icons from the central branding file.
+#   dart pub global activate flutter_launcher_icons
+#   dart pub global run flutter_launcher_icons -f flutter_launcher_icons.yaml
+flutter_launcher_icons:
+  image_path: "branding_source/app_icon.png"
+  android: "ic_launcher"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "branding_source/app_icon.png"
+  ios: true
+  remove_alpha_ios: true
+  min_sdk_android: 24

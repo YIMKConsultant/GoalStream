@@ -1,0 +1,14 @@
+MON-04 crash reporting — POST /api/crash → app_crashes → Admin → Activity → Crashes — 2026-10-29T16:17:27Z
+
+== A report containing an email, a JWT, a tokenised stream URL and a password (all must be scrubbed)
+POST /api/crash -> HTTP 204
+POST /api/crash (same error again) -> HTTP 204
+POST /api/crash with no message -> HTTP 422 (rejected)
+
+== What was stored (what Admin → Activity → Crashes lists, grouped by signature)
+signature e5e0f8d7964b71a5 | android 1.1.0+10100 | reports: 1 | fatal: 1
+message: Null check operator used on a null value (user <email>)
+stack: #0 MatchScreen.build (match_screen.dart:120) ⏎ #1 StatelessElement.build ⏎ GET https://cdn.example/live.m3u8?<query> Bearer <redacted> password=<redacted>
+signature 91131c9684217087 | android 1.1.0+10100 | reports: 1 | fatal: 0
+message: Null check operator used on a null value (user <email>)
+stack: #0 MatchScreen.build (match_screen.dart:120) ⏎ #1 StatelessElement.build

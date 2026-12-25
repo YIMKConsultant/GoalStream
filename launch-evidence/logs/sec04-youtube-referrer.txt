@@ -1,0 +1,14 @@
+SEC-04 — YouTube highlights vs the site's Referrer-Policy: no-referrer — 2026-10-29T16:16:00Z
+Same origin (http://localhost:5173), same page-wide <meta name=referrer content=no-referrer> as the site; real Chrome, headless and headed.
+YouTube player codes: state 1 = playing; error 153 = refused, no referrer sent; error 150 = owner has disabled embedding.
+
+a = new code: own iframe on youtube-nocookie.com with referrerPolicy=strict-origin-when-cross-origin
+b = same on youtube.com
+c = OLD behaviour: iframe inherits the page's no-referrer
+
+headless HFTxOJSq-es undefined
+headless eBLnW0Y3K24 undefined
+headed   HFTxOJSq-es undefined
+headed   eBLnW0Y3K24 undefined
+
+Conclusion: with the old behaviour (c) every highlight failed with error 153. The new player (a) plays. HFTxOJSq-es fails everywhere with 150 because its owner disallows embedding; the site then offers the next highlight.

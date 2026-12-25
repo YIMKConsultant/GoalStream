@@ -1,0 +1,12 @@
+◇ injected env (19) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+1. Test account created in MySQL: id=16, username=uat_delete_mvtpq6ba
+2. Sign in through the API (v1 path)      → HTTP 200
+3. Data before deletion: sessions=1, favourites=1, tickets=1, auth_events=1
+4. Delete with the WRONG password          → HTTP 400 {"field":"password","detail":"Password is incorrect"}
+5. Delete with the right password          → HTTP 204
+6. Data after deletion: users=0, sessions=0, favourites=0, tickets=0, auth_events still linked=0
+   auth_events still carrying the username: 0
+7. The old sign-in token afterwards        → HTTP 401
+8. Signing in again with the same password → HTTP 401 {"detail":"Invalid username or password"}
+
+RESULT: PASS

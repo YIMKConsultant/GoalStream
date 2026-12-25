@@ -1,0 +1,82 @@
+Android release build checks — 2026-10-29T16:29:54Z
+Built from the release configuration (flutter build appbundle/apk --release), version 1.1.0 (10100).
+
+== Outputs (bytes)
+    73950284  bundle/playRelease/app-play-release.aab
+    36942200  flutter-apk/app-arm64-v8a-play-release.apk
+    34400068  flutter-apk/app-armeabi-v7a-play-release.apk
+    74815918  flutter-apk/app-direct-release.apk
+    38425972  flutter-apk/app-x86_64-play-release.apk
+(Google Play delivers per-device splits: an arm64 phone downloads roughly the arm64 APK size above, ~37 MB, under the 50 MB target.)
+
+== Package / version / SDK levels (Play build)
+package: name='com.goalstream.app' versionCode='12100' versionName='1.1.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+sdkVersion:'24'
+targetSdkVersion:'36'
+
+== AND-11 Permissions — Google Play build
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+uses-permission: name='android.permission.WAKE_LOCK'
+uses-permission: name='com.goalstream.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+
+== Permissions — direct APK build (self-updater)
+uses-permission: name='android.permission.REQUEST_INSTALL_PACKAGES'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+uses-permission: name='android.permission.WAKE_LOCK'
+uses-permission: name='com.goalstream.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+
+== AND-06 / AND-14 / AND-15 / AND-10 Application flags (Play build manifest)
+A: android:allowBackup=(type 0x12)0x0
+A: android:usesCleartextTraffic=(type 0x12)0x0
+A: android:networkSecurityConfig=@0x7f100002
+A: android:dataExtractionRules=@0x7f100000
+A: android:enableOnBackInvokedCallback=(type 0x12)0xffffffff
+(no 'debuggable' line = not debuggable; 0x0 = false, 0xffffffff = true)
+
+== AND-13 Exported components (Play build)
+A: android:name="com.goalstream.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" (Raw: "com.goalstream.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+A: android:name="com.goalstream.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" (Raw: "com.goalstream.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+E: activity (line=67)
+A: android:name="com.goalstream.app.MainActivity" (Raw: "com.goalstream.app.MainActivity")
+A: android:exported=(type 0x12)0xffffffff
+A: android:name="io.flutter.embedding.android.NormalTheme" (Raw: "io.flutter.embedding.android.NormalTheme")
+E: activity (line=101)
+A: android:name="io.flutter.plugins.urllauncher.WebViewActivity" (Raw: "io.flutter.plugins.urllauncher.WebViewActivity")
+A: android:exported=(type 0x12)0x0
+A: android:name="androidx.window.extensions" (Raw: "androidx.window.extensions")
+A: android:name="androidx.window.sidecar" (Raw: "androidx.window.sidecar")
+E: provider (line=113)
+A: android:name="androidx.startup.InitializationProvider" (Raw: "androidx.startup.InitializationProvider")
+A: android:exported=(type 0x12)0x0
+A: android:name="androidx.lifecycle.ProcessLifecycleInitializer" (Raw: "androidx.lifecycle.ProcessLifecycleInitializer")
+A: android:name="androidx.profileinstaller.ProfileInstallerInitializer" (Raw: "androidx.profileinstaller.ProfileInstallerInitializer")
+E: receiver (line=125)
+A: android:name="androidx.profileinstaller.ProfileInstallReceiver" (Raw: "androidx.profileinstaller.ProfileInstallReceiver")
+A: android:exported=(type 0x12)0xffffffff
+A: android:name="androidx.profileinstaller.action.INSTALL_PROFILE" (Raw: "androidx.profileinstaller.action.INSTALL_PROFILE")
+
+== AND-06 R8: classes are obfuscated (mapping file size, sample of short class names)
+mapping.txt 24383427 bytes
+com.goalstream.app.AppUpdaterChannel -> com.goalstream.app.AppUpdaterChannel:
+com.goalstream.app.MainActivity -> com.goalstream.app.MainActivity:
+
+== AND-08 16 KB page alignment of native libraries
+ 1212416 lib/arm64-v8a/libapp.so (OK)
+ 8699904 lib/arm64-v8a/libdartjni.so (OK)
+ 8847360 lib/arm64-v8a/libdatastore_shared_counter.so (OK)
+ 8863744 lib/arm64-v8a/libflutter.so (OK)
+Verification successful
+
+== Signature (upload key)
+Signer #1 certificate DN: CN=GoalStream, OU=Mobile, O=GoalStream, C=MY
+Signer #1 certificate SHA-256 digest: b3ed742675d91eec52224fe61491ddb99e971bdb70ad6375b92908b1be674565
+
+== Notes
+- WAKE_LOCK is a "normal" permission added by the media libraries (video_player / wakelock_plus) to keep the
+  screen on during playback; DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION is a signature-level permission AndroidX
+  adds to protect its own internal receivers. Neither is user-visible or needs a Play Console declaration.
+- REQUEST_INSTALL_PACKAGES is present ONLY in the direct APK (self-updater), never in the Google Play build.
+- ProfileInstallReceiver (androidx.profileinstaller) is exported by AndroidX and protected by android.permission.DUMP.
+- versionCode 12100 above is Flutter's per-ABI offset for split APKs (arm64 = +2000); the Play bundle (.aab) uses 10100.

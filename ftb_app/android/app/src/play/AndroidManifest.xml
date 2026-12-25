@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- The Google Play build only (the "play" flavor's app bundle).
+         Play rejects a sports app that declares REQUEST_INSTALL_PACKAGES, so it
+         is removed here even if a library or plugin ever adds it. The build
+         also checks the merged manifest and stops if it is still there
+         (android/app/build.gradle.kts → verifyNoInstallPermission). -->
+    <uses-permission
+        android:name="android.permission.REQUEST_INSTALL_PACKAGES"
+        tools:node="remove" />
+</manifest>

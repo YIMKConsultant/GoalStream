@@ -1,0 +1,43 @@
+Security checks against the running API (http://127.0.0.1:3000) — 2026-10-29T15:41:38Z
+
+== SEC-05 CORS: request from a foreign origin (expect NO Access-Control-Allow-Origin)
+HTTP/1.1 200 OK
+(no Access-Control-Allow-Origin line above = blocked)
+
+== SEC-05 CORS preflight from a foreign origin (expect 403)
+HTTP 403
+
+== SEC-05 CORS from the website's own origin (expect allowed)
+Access-Control-Allow-Origin: http://localhost:5173
+
+== SEC-03/SEC-16 API response headers
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+Cross-Origin-Opener-Policy: same-origin
+
+== SEC-16 unknown route / bad JSON: no stack trace, no framework name
+{"detail":"Not found"}
+{"detail":"Invalid JSON body"}
+
+== SEC-15 probing for exposed files (expect 404 JSON for every one)
+/.env                    404
+/.git/config             404
+/dist/server.cjs.map     404
+/data/jwt-secret         404
+/backups/                404
+/package.json            404
+/server.ts               404
+/api/../.env             404
+
+== SEC-10 rate limit: 320 requests in a burst from one IP (limit 300/min) — status counts
+    297 200
+     23 429
+
+== SEC-10 the 429 answer
+HTTP/1.1 429 Too Many Requests
+Retry-After: 27
+{"code":"RATE_LIMITED","detail":"Too many requests. Please slow down and try again shortly."}

@@ -1,0 +1,39 @@
+First load (1 file): 126.1 KB gzipped (budget 160 KB)
+Lazy chunks (budget 80 KB each, hls.js 200 KB):
+  assets/1FPpIGrY.js               1.5 KB
+  assets/1S7D8aBw.js               1.1 KB
+  assets/71NEKkDB.js               0.2 KB
+  assets/B1-AWIzx.js               2.1 KB
+  assets/BRZ-AuCw.js               1.0 KB
+  assets/BVj3ixXv.js               2.7 KB
+  assets/Bx2WjYrI.js               5.9 KB
+  assets/C12RjLoi.js               2.1 KB
+  assets/CSntEBGw.js               0.2 KB
+  assets/CUaZXc8O.js               0.9 KB
+  assets/CcNKO34I.js               1.6 KB
+  assets/CcmFISjn.js               1.8 KB
+  assets/Ce4aCxln.js               1.2 KB
+  assets/CrwfOMdc.js               1.3 KB
+  assets/Cvk_naTd.js               1.7 KB
+  assets/Cw5SAxKJ.js               0.2 KB
+  assets/Cx9kMweE.js               4.4 KB
+  assets/CyCRwPQ3.js               2.3 KB
+  assets/D36HGAKP.js               1.8 KB
+  assets/D87Ta_gp.js              44.3 KB
+  assets/DGnujICj.js               2.1 KB
+  assets/DHy2JWtc.js               2.8 KB
+  assets/DPL5hHa-.js             182.5 KB  (hls.js, stream pages only)
+  assets/DTRXPTzT.js               9.1 KB
+  assets/DaQf-mli.js               4.5 KB
+  assets/DkBzU3fQ.js               1.9 KB
+  assets/DtwLHCnd.js               0.2 KB
+  assets/Dv91fQgU.js               0.7 KB
+  assets/LKdQY1bj.js               0.2 KB
+  assets/O5pGSCM-.js               0.7 KB
+  assets/PD8PAsTH.js               1.1 KB
+  assets/Y3oXaP0w.js               1.5 KB
+  assets/veKL9TUc.js               0.2 KB
+  assets/wRKZoQiq.js               1.5 KB
+  assets/whEt3Ikw.js               0.2 KB
+
+Bundle budget: OK

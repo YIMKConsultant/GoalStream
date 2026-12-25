@@ -1,0 +1,59 @@
+name: goalstream
+description: "GoalStream — live football scores, fixtures for every league, and live match streams."
+publish_to: 'none'
+
+# The app's version. Raise it for every release you publish from the admin
+# console (Admin → App): Android's version code is worked out from it
+# (1.1.0 → 10100, see android/app/build.gradle.kts), and phones only update
+# to a higher code. The "+n" part is only used by iOS.
+version: 1.1.2+10102
+
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Environment config (.env files bundled as assets — see lib/core/config/app_config.dart).
+  flutter_dotenv: ">=5.2.1 <7.0.0"
+  # REST calls to the GoalStream backend.
+  http: ^1.2.2
+  # Live feed push (the backend's Socket.IO server is v4.8 → client v3).
+  socket_io_client: ^3.0.2
+  # App-wide state (feed, auth, favourites).
+  provider: ^6.1.2
+  # Favourites + sign-in token, kept on the device.
+  shared_preferences: ^2.3.3
+  # HLS stream playback (ExoPlayer on Android, AVPlayer on iOS).
+  video_player: ^2.9.2
+  # Keeps the screen awake while a stream is playing.
+  wakelock_plus: ^1.2.8
+  # Opens the GoalStream website from Me → About.
+  url_launcher: ^6.3.1
+  # Match highlights play in the app, in YouTube's embedded player inside a
+  # web view — never handed off to the YouTube app (see highlight_player_screen.dart).
+  webview_flutter: ^4.13.0
+  webview_flutter_android: ^4.10.0
+  webview_flutter_wkwebview: ^3.23.0
+  # The installed version, for in-app updates and Me → About.
+  package_info_plus: ^10.2.1
+  # The sign-in token, in Android Keystore-backed encrypted storage (never in plain prefs).
+  flutter_secure_storage: ^11.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ">=5.0.0 <7.0.0"
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    # Branding — referenced in code ONLY through lib/core/branding/brand_assets.dart.
+    - assets/branding/
+    # Background sound under the launch splash — see BrandAssets.splashMusic.
+    - assets/intro2.mp3
+    # App configuration (backend + website URLs) — see .env.example.
+    - .env

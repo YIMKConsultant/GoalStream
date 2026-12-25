@@ -1,0 +1,19 @@
+[loadtest] http://127.0.0.1:3000 — target load 300 requests/s (4 processes) for 60s, 1000 live sockets
+[loadtest] sockets connected: 1000/1000
+
+requests          18000 in 60.2 s  →  299 req/s
+latency (ms)      p50 21   p90 68   p95 90   p99 149   max 323
+errors            0 (0.00 %)   status codes: 200×18000
+live sockets      1000/1000 connected, 1000 still connected at the end, 5273 feed pushes received (641 MB)
+
+per endpoint                     requests   avg ms   errors
+  /api/matches?status=live          5407       26        0
+  /api/leagues                      2661       26        0
+  /api/matches?status=all           2631       30        0
+  /api/status                       1895       40        0
+  /api/highlights                   1782       28        0
+  /api/news?limit=20&brief=1        1743       26        0
+  /api/health                        976       47        0
+  /api/search?q=united               905       28        0
+
+RESULT: PASS (p95 < 500 ms, errors < 1 %, ≥ 99 % sockets connected)

@@ -1,0 +1,133 @@
+GoalStream — live production checks
+Run at: 2026-11-11 06:53 UTC   Site: https://goalstream.pro   API: https://api.goalstream.pro
+
+== 1. Website response headers (SEC-02, SEC-03, PERF-04) ==
+HTTP/1.1 200 OK
+Alt-Svc: h3=":443"; ma=2592000
+Cache-Control: no-cache
+Content-Type: text/html
+Etag: W/"15cf-tGB9cVdvxcMUIbsM3t4oxU8xxUo"
+Vary: Origin
+Via: 1.1 Caddy
+
+  [FAIL] Strict-Transport-Security missing
+  [FAIL] Content-Security-Policy missing
+  [FAIL] X-Content-Type-Options missing
+  [FAIL] X-Frame-Options missing
+  [FAIL] Permissions-Policy missing
+  [FAIL] Referrer-Policy missing
+
+== 2. API response headers (SEC-02, SEC-03) ==
+HTTP/1.1 200 OK
+Alt-Svc: h3=":443"; ma=2592000
+Content-Length: 35
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+Content-Type: application/json; charset=utf-8
+Cross-Origin-Opener-Policy: same-origin
+Etag: W/"23-f/0U6fP3W77A8Wg6XfD0Eu8A/84"
+Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+Referrer-Policy: no-referrer
+Via: 1.1 Caddy
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+
+  [FAIL] HSTS missing
+
+== 3. Is the website a production build? (Gate 2, SEC-15, PERF-02) ==
+  [FAIL] home page loads /@vite/client and /@react-refresh — this is the Vite DEVELOPMENT server
+  [FAIL] /src/lib/config.ts is served, with "MODE": "development"
+
+== 4. Files that must not be public (SEC-15, SEC-16; scan findings 1-3) — status and size only ==
+  [FAIL] /.github/workflows/ci.yml            200 817B
+  [FAIL] /package.json                        200 935B
+  [FAIL] /package-lock.json                   200 87574B
+  [FAIL] /src/main.tsx                        200 5348B
+  [FAIL] /src/lib/config.ts                   200 4987B
+  [FAIL] /vite.config.ts                      200 5437B
+  [FAIL] /tsconfig.json                       200 508B
+  [FAIL] /deploy/site.caddy                   200 3197B
+  [FAIL] /scripts/prerender.mjs               200 38794B
+  [FAIL] /node_modules/.package-lock.json     200 52223B
+  [FAIL] /node_modules/vite/package.json      200 5251B
+  [PASS] /.env                                403 378B
+  [PASS] /.env.example                        403 386B
+  [PASS] /.git/HEAD                           403 383B
+  [PASS] /.git/config                         403 385B
+  [PASS] API /package.json                    404 22B
+  [PASS] API /.github/workflows/ci.yml        404 22B
+  [PASS] API /.env                            404 22B
+  [PASS] API /.git/HEAD                       404 22B
+  [PASS] API /openapi.yaml                    404 22B
+  [PASS] API /server.ts                       404 22B
+  [PASS] API /backups/                        404 22B
+  [PASS] API /data/                           404 22B
+
+== 5. Public files that must exist (SEO-05/06, PWA-01, SEC-23, GP-24) ==
+  /robots.txt                    200 266B text/plain
+  /sitemap.xml                   200 5583B text/html
+  /manifest.webmanifest          200 1152B application/manifest+json
+  /sw.js                         200 3442B text/javascript
+  /offline.html                  200 1650B text/html;charset=utf-8
+  /.well-known/security.txt      200 461B text/plain
+  /.well-known/assetlinks.json   200 326B application/json
+  /og-image.jpg                  200 59225B image/jpeg
+  /favicon.ico                   200 9458B image/x-icon
+  /icon-192.png                  200 27431B image/png
+  /icon-512.png                  200 131972B image/png
+  /apple-touch-icon.png          200 22906B image/png
+  [FAIL] sitemap.xml answers with 'text/html' (the app page), not a sitemap
+  [FAIL] sw.js is not stamped with a build id (no production build)
+
+== 6. Pages, prerendering and status codes (SEO-01/02/04/09, WEB-12) ==
+  /                  200 5583     canonical:0  title: GoalStream — Live Football Scores, Fixtures &amp; Results
+  /privacy           200 5583     canonical:0  title: GoalStream — Live Football Scores, Fixtures &amp; Results
+  /terms             200 5583     canonical:0  title: GoalStream — Live Football Scores, Fixtures &amp; Results
+  /cookies           200 5583     canonical:0  title: GoalStream — Live Football Scores, Fixtures &amp; Results
+  /copyright         200 5583     canonical:0  title: GoalStream — Live Football Scores, Fixtures &amp; Results
+  /disclaimer        200 5583     canonical:0  title: GoalStream — Live Football Scores, Fixtures &amp; Results
+  /contact           200 5583     canonical:0  title: GoalStream — Live Football Scores, Fixtures &amp; Results
+  /about             200 5583     canonical:0  title: GoalStream — Live Football Scores, Fixtures &amp; Results
+  /delete-account    200 5583     canonical:0  title: GoalStream — Live Football Scores, Fixtures &amp; Results
+  /app               200 5583     canonical:0  title: GoalStream — Live Football Scores, Fixtures &amp; Results
+  /nope-404-test     200 5583     canonical:0  title: GoalStream — Live Football Scores, Fixtures &amp; Results
+  /match/999999999   200 5583     canonical:0  title: GoalStream — Live Football Scores, Fixtures &amp; Results
+  [FAIL] unknown page returns 200 (soft 404)
+
+== 7. HTTPS, redirects, www, TLS (SEC-01, SEO-10) ==
+  http://goalstream.pro/      -> 308 https://goalstream.pro/
+  http://api.goalstream.pro/  -> 308 https://api.goalstream.pro/
+  https://www.goalstream.pro/ -> 000 curl: (35) schannel: next InitializeSecurityContext failed: SEC_E_ILLEGAL_MESSAGE (0x80090326) - This error usually occurs when a fatal SSL/TLS alert is received (e.g. handshake failed). More detail may be available in the Windows System event log.
+  cert issuer=C=US, O=Let's Encrypt, CN=YE2
+  cert subject=CN=goalstream.pro
+  cert notAfter=Jan 22 07:12:27 2027 GMT
+  tls1: refused
+  tls1_1: refused
+  tls1_2: accepted
+  tls1_3: accepted
+  [FAIL] www.goalstream.pro: TLS handshake fails (no certificate / no site block)
+
+== 8. Compression (PERF-05) ==
+  https://goalstream.pro/@vite/client        content-encoding: none
+  https://goalstream.pro/                    content-encoding: none
+  https://api.goalstream.pro/api/v1/leagues  content-encoding: none
+
+== 9. API behaviour (SEC-05, SEC-16, PERF-10, MON-06) ==
+  /api/health        {"ok":true,"version":"1.1.0","uptime_s":597002}
+  /api/v1/health     200
+  /api/nope          {"detail":"Not found"} (404)
+  [PASS] foreign Origin gets no Access-Control-Allow-Origin
+  preflight from foreign Origin -> 403
+  allowed Origin  -> Access-Control-Allow-Origin: https://goalstream.pro
+
+== 10. DNS (API-08; scan findings 4-5) ==
+  goalstream.pro             CAA   (none)
+  api.goalstream.pro         CAA   (none)
+  goalstream.pro             TXT   "v=spf1 mx -all" 
+  _dmarc.goalstream.pro      TXT   "v=DMARC1; p=quarantine; adkim=r; aspf=r" 
+  goalstream.pro             MX    "10 mail.goalstream.tech." 
+  goalstream.pro             A     "<server IP>" (present)
+  www.goalstream.pro         CNAME "goalstream.pro." 
+  DNSSEC validated (AD flag): "AD":false
+
+== 11. Store listing ==
+  Google Play com.goalstream.app -> HTTP 404  (404 = not published yet)

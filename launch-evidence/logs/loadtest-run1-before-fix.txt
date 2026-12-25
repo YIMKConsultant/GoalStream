@@ -1,0 +1,21 @@
+[loadtest] http://localhost:3000 — 200 concurrent visitors for 60s, 500 live sockets
+[loadtest] sockets connected: 173/500
+
+requests          1756 in 67.4 s  →  26 req/s
+latency (ms)      p50 6269   p90 12755   p95 15833   p99 23530   max 26387
+errors            251 (14.29 %)   status codes: net×251, 200×1505
+live sockets      173/500 connected, 716 feed messages received during the run
+
+per endpoint      requests   avg ms   errors
+  /api/matches?status=live           526     7288       88
+  /api/matches?status=all            272     7288       30
+  /api/leagues                       267     7684       42
+  /api/news?limit=20&brief=1         198     6863       26
+  /api/status                        170     7301       21
+  /api/highlights                    151     5279       21
+  /api/search?q=united                87     7488        8
+  /api/health                         85     9154       15
+
+(load generator RSS 41 → 123 MB)
+
+RESULT: FAIL (p95 < 500 ms, errors < 1 %, ≥ 99 % sockets connected)

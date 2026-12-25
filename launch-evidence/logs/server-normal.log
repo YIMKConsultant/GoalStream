@@ -1,0 +1,28 @@
+[Env] Loaded C:\Users\<user>\Desktop\ftb\ftb_be\.env
+[RapidAPI] Loaded cached fixtures from 2026-10-29T15:40:23.164Z
+[DB] Schema is up to date.
+[DB] Connected to MySQL root@localhost:3306/ftb
+[Apps] APKs are stored in C:\Users\<user>\Desktop\ftb\ftb_be\data\apps
+[Ads] Ad files are stored in C:\Users\<user>\Desktop\ftb\ftb_be\data\ads
+[RapidAPI] Key loaded from .env
+[FeedHub] Socket.IO feed hub attached
+[GoalStream] API running on http://0.0.0.0:3000
+[GoalStream] Browsers allowed from: http://localhost:5173, http://127.0.0.1:5173
+[GoalStream] For a phone on the same Wi-Fi, use one of:
+             http://<LAN IP>:3000   ← Wi-Fi
+[API] Unhandled error: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+[Mail] SMTP_HOST / SMTP_USER / SMTP_PASS are not set — emails are NOT sent; codes are printed here instead.
+[Mail] (not sent) to uat_delete_mvtpq6ba@goalstream.invalid: Your GoalStream account has been deleted
+Hi uat_delete_mvtpq6ba,
+
+Your GoalStream account was deleted on 29 Oct 2026, 23:43 (Asia/Kuala_Lumpur), as you asked.
+
+Your profile, favourites, support tickets and sign-ins on every device have been removed. Sign-in history kept for security is no longer linked to you and is erased automatically within 90 days.
+
+[Mail] (not sent) to demo_fan@goalstream.invalid: Your GoalStream account has been deleted
+Hi demo_fan,
+
+Your GoalStream account was deleted on 29 Oct 2026, 23:55 (Asia/Kuala_Lumpur), as you asked.
+
+Your profile, favourites, support tickets and sign-ins on every device have been removed. Sign-in history kept for security is no longer linked to you and is erased automatically within 90 days.
+

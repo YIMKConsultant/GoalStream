@@ -1,0 +1,69 @@
+# GoalStream Android app.
+#   Every push / pull request: analyze + unit and widget tests (AND-26, AND-27).
+#   A tag like v1.1.0: the signed Google Play bundle (.aab) and the direct
+#   APK, built here from that tag — never from a laptop (AND-04) — with
+#   checksums, and the R8 mapping file for Play Console / crash stacks (AND-06).
+#
+# Repository secrets (Settings → Secrets → Actions):
+#   ANDROID_KEYSTORE_BASE64   base64 of android/goalstream-release.jks
+#   ANDROID_KEY_PROPERTIES    the contents of android/key.properties
+#                             (storeFile=goalstream-release.jks)
+#   APP_ENV_FILE              the production .env (API_BASE_URL=https://api.goalstream.pro …)
+name: ci
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: cp .env.example .env
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - name: Production config and signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYPROPS: ${{ secrets.ANDROID_KEY_PROPERTIES }}
+          APPENV: ${{ secrets.APP_ENV_FILE }}
+        run: |
+          echo "$KEYSTORE" | base64 -d > android/goalstream-release.jks
+          printf '%s\n' "$KEYPROPS" > android/key.properties
+          printf '%s\n' "$APPENV" > .env
+          grep -q '^API_BASE_URL=https://' .env || { echo "API_BASE_URL must be https in a release"; exit 1; }
+      - run: flutter pub get
+      - run: flutter build appbundle --release --flavor play
+      - run: flutter build apk --release --flavor direct
+      - name: Checksums
+        run: |
+          cd build/app/outputs
+          sha256sum bundle/playRelease/app-play-release.aab flutter-apk/app-direct-release.apk | tee SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: goalstream-${{ github.ref_name }}
+          retention-days: 90
+          path: |
+            build/app/outputs/bundle/playRelease/app-play-release.aab
+            build/app/outputs/flutter-apk/app-direct-release.apk
+            build/app/outputs/SHA256SUMS.txt
+            build/app/outputs/mapping/playRelease/mapping.txt
+      - name: Remove the key from the runner
+        if: always()
+        run: rm -f android/goalstream-release.jks android/key.properties .env

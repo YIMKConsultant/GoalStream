@@ -1,0 +1,47 @@
+# The GoalStream honeypot's fake services (honeypot.mjs). Installed by install.sh.
+# Unprivileged, read-only filesystem except its log folder; the kernel cage in
+# install.sh limits its outgoing connections to the GoalStream API.
+[Unit]
+Description=GoalStream honeypot (fake services)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=honeypot
+Group=honeypot
+EnvironmentFile=/etc/goalstream-honeypot.env
+ExecStart=/usr/bin/node /opt/goalstream-honeypot/honeypot.mjs
+Restart=always
+RestartSec=3
+UnsetEnvironment=NODE_OPTIONS LD_PRELOAD
+
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ReadWritePaths=/var/log/goalstream-honeypot
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @mount @debug @cpu-emulation @obsolete
+UMask=0027
+LimitNOFILE=8192
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

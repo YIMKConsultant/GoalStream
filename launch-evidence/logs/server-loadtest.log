@@ -1,0 +1,19 @@
+[Env] Loaded C:\Users\<user>\Desktop\ftb\ftb_be\.env
+[RapidAPI] Loaded cached fixtures from 2026-10-29T15:34:06.699Z
+[DB] Schema is up to date.
+[DB] Connected to MySQL root@localhost:3306/ftb
+[Apps] APKs are stored in C:\Users\<user>\Desktop\ftb\ftb_be\data\apps
+[Ads] Ad files are stored in C:\Users\<user>\Desktop\ftb\ftb_be\data\ads
+[RapidAPI] Key loaded from .env
+[FeedHub] Socket.IO feed hub attached
+[GoalStream] API running on http://0.0.0.0:3000
+[GoalStream] Browsers allowed from: http://localhost:5173, http://127.0.0.1:5173
+[GoalStream] For a phone on the same Wi-Fi, use one of:
+             http://<LAN IP>:3000   ← Wi-Fi
+[Highlights] LaLiga: feed The operation was aborted due to timeout, browse The operation was aborted due to timeout
+[Highlights] Serie A: feed The operation was aborted due to timeout, browse The operation was aborted due to timeout
+[Highlights] Bundesliga: feed The operation was aborted due to timeout, browse The operation was aborted due to timeout
+[Highlights] MLS: feed The operation was aborted due to timeout, browse The operation was aborted due to timeout
+[Highlights] ESPN FC: feed The operation was aborted due to timeout, browse The operation was aborted due to timeout
+[News] https://www.theguardian.com/football/rss: The operation was aborted due to timeout
+[News] https://www.espn.com/espn/rss/soccer/news: The operation was aborted due to timeout

@@ -1,0 +1,19 @@
+[loadtest] http://127.0.0.1:3000 — 200 concurrent visitors (4 processes) for 60s, 500 live sockets
+[loadtest] sockets connected: 500/500
+
+requests          29089 in 60.6 s  →  480 req/s
+latency (ms)      p50 355   p90 481   p95 600   p99 1636   max 8682
+errors            0 (0.00 %)   status codes: 200×29089
+live sockets      500/500 connected, 500 still connected at the end, 2289 feed messages received
+
+per endpoint                     requests   avg ms   errors
+  /api/matches?status=live          8757      349        0
+  /api/matches?status=all           4360      341        0
+  /api/leagues                      4297      354        0
+  /api/news?limit=20&brief=1        2950      793        0
+  /api/highlights                   2939      342        0
+  /api/status                       2925      415        0
+  /api/health                       1439      646        0
+  /api/search?q=united              1422      339        0
+
+RESULT: FAIL (p95 < 500 ms, errors < 1 %, ≥ 99 % sockets connected)

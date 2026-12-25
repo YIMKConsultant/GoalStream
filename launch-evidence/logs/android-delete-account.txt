@@ -1,0 +1,10 @@
+In-app account deletion (Android emulator, debug build against the local API) — 2026-10-29T15:55:54Z
+Screens: screenshots/android/08 → 09 (wrong password refused) → 10 (deleted, signed out)
+
+users named demo_fan: 0
+security-log rows still naming demo_fan: 0
+account_deleted events logged (anonymous): 2
+
+On the phone afterwards:
+secure token entries: 0
+plain prefs keys: name="flutter.football_stream_favorites" 

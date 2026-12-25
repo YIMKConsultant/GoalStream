@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Matches AppColors.pitch900 in lib/core/theme/app_colors.dart -->
+    <color name="launch_background">#0A1524</color>
+    <color name="ic_launcher_background">#FFFFFF</color>
+</resources>

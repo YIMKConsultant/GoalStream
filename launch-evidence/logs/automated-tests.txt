@@ -1,0 +1,14 @@
+Automated tests — 2026-10-29T16:25:24Z
+
+== Backend (ftb_be): npm run lint && npm test
+tsc: no errors
+# tests 67
+# pass 67
+# fail 0
+
+== Website (ftb_fe): npm run lint (tsc)
+tsc: no errors
+
+== Android app (ftb_app): flutter analyze && flutter test
+No issues found! (ran in 142.5s)
+00:19 +58: All tests passed!

@@ -1,0 +1,22 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The "direct" build only — the APK downloaded from goalstream.pro/app.
+         Its in-app updater hands a downloaded APK to Android's installer;
+         Android 8+ asks the user once to allow installs from this app.
+         Never part of the Google Play build (Play policy). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+
+    <application>
+        <!-- Exposes a downloaded update (cache/updates) to the package installer
+             as a content:// URI. See res/xml/update_file_paths.xml and
+             AppUpdaterChannel.kt. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.updates.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_file_paths" />
+        </provider>
+    </application>
+</manifest>

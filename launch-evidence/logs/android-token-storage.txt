@@ -1,0 +1,23 @@
+AND-15 / AUTH-09: where the app keeps the sign-in token (debug build on the emulator, signed in as demo_fan) — 2026-10-29T15:54:24Z
+
+== Files in the app's shared_prefs folder
+FlutterSecureKeyStorage.xml
+FlutterSecureStorage.xml
+FlutterSecureStorageConfiguration:FlutterSecureStorage.xml
+FlutterSharedPreferences.xml
+
+== Does the plain preferences file contain the token key or a JWT?
+matches: 0
+
+== Plain preference keys present (values hidden)
+name="flutter.goalstream_user"
+name="flutter.football_stream_favorites"
+
+== Secure storage file (values are AES-encrypted with a key held in the Android Keystore)
+FlutterSecureKeyStorage.xml
+FlutterSecureStorage.xml
+FlutterSecureStorageConfiguration:FlutterSecureStorage.xml
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="VGhpcyBpcyB0aGUgcHJlZml4IGZvciBhIHNlY3VyZSBzdG9yYWdlCg_goalstream_token">[ENCRYPTED VALUE, first chars hidden]</string>
+</map>

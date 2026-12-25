@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Release builds (AND-14): HTTPS only, and only the system's certificate
+     authorities — a CA a user installs on the phone (e.g. to intercept
+     traffic) is not trusted. Certificate pinning is not used: stream CDNs
+     change certificates without notice, and a stale pin would lock users out.
+     Debug builds replace this file (src/debug/res/xml) to reach a local backend. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

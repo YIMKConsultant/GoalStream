@@ -1,0 +1,54 @@
+Website browser checks — 2026-10-29T16:14:19.892Z
+(headless Chrome against the production build served with deploy/site.caddy's headers, API on http://localhost:3000)
+
+shot  web-01-home-mobile.png
+shot  web-02-home-desktop.png
+shot  web-03-footer-legal-links-credit.png
+BR-06 footer credit: {"text":"© 2026 GoalStream · Designed & Developed by MediaBrust","target":"_blank","rel":"noopener"}
+WEB-19 footer legal links: /about /contact /privacy /terms /cookies /copyright /disclaimer /delete-account
+shot  web-04-privacy.png
+shot  web-05-terms.png
+shot  web-06-cookies.png
+shot  web-07-copyright.png
+shot  web-08-disclaimer.png
+shot  web-09-contact.png
+shot  web-10-about.png
+shot  web-11-delete-account-public.png
+shot  web-12-signup-terms-notice.png
+shot  web-13-404.png
+shot  web-14-offline-page.png
+shot  web-15-get-the-app.png
+WEB-14 width 320px: page scrollWidth 320 vs viewport 320 → no horizontal scroll
+shot  web-16-home-320px.png
+WEB-14 width 375px: page scrollWidth 375 vs viewport 375 → no horizontal scroll
+WEB-14 width 414px: page scrollWidth 414 vs viewport 414 → no horizontal scroll
+WEB-14 width 768px: page scrollWidth 768 vs viewport 768 → no horizontal scroll
+WEB-14 width 1024px: page scrollWidth 1024 vs viewport 1024 → no horizontal scroll
+WEB-14 width 1440px: page scrollWidth 1440 vs viewport 1440 → no horizontal scroll
+WEB-14 width 1920px: page scrollWidth 1920 vs viewport 1920 → no horizontal scroll
+
+A11Y-10 axe-core scan (WCAG 2.0/2.1/2.2 A + AA rules):
+  /                critical 0  serious 0  total rules failing 0
+  /live            critical 0  serious 0  total rules failing 0
+  /upcoming        critical 0  serious 0  total rules failing 0
+  /leagues         critical 0  serious 0  total rules failing 0
+  /news            critical 0  serious 0  total rules failing 0
+  /highlights      critical 0  serious 0  total rules failing 0
+  /privacy         critical 0  serious 0  total rules failing 0
+  /login           critical 0  serious 0  total rules failing 0
+  /signup          critical 0  serious 0  total rules failing 0
+  /delete-account  critical 0  serious 0  total rules failing 0
+A11Y-01 first Tab stop: {"text":"Skip to content","href":"#main"}
+shot  web-17-skip-link-focused.png
+shot  web-18-highlights.png
+SEC-04 highlight player iframe: {"src":"https://www.youtube-nocookie.com/embed/HFTxOJSq-es","referrerPolicy":"strict-origin-when-cross-origin"}
+shot  web-19-highlight-player.png
+shot  web-20-profile-delete-card.png
+shot  web-21-delete-wrong-password.png
+AUTH-12 after deleting on the web the browser is at: /delete-account?done=1
+shot  web-22-delete-done.png
+AUTH-13 sign-in token left in the browser: none
+
+Console errors seen across all pages: 2
+  http://localhost:5173/this-page-does-not-exist: Failed to load resource: the server responded with a status of 404 (Not Found)
+  http://localhost:5173/profile: Failed to load resource: the server responded with a status of 400 (Bad Request)

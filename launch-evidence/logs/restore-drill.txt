@@ -1,0 +1,14 @@
+Restore drill — 2026-10-29T14:34:44Z
+
+$ node scripts/backup.mjs
+total 2133
+drwxr-xr-x 1 <user> 197609       0 Oct 29 22:34 .
+drwxr-xr-x 1 <user> 197609       0 Oct 29 22:34 ..
+-rw-r--r-- 1 <user> 197609 2172745 Oct 29 22:34 goalstream-20261029-143418.gsbak
+-rw-r--r-- 1 <user> 197609      99 Oct 29 22:34 goalstream-20261029-143418.gsbak.sha256
+
+$ node scripts/restore.mjs <file> --db goalstream_restore_drill --data-dir ../_restore_drill
+[restore] → database goalstream_restore_drill, 18 files restored in 2666 ms
+
+Row-count comparison (production 'ftb' vs restored copy):
+prod_users=2 restored_users=2 | prod_auth_events=9 restored=9 | prod_tables=26 restored_tables=26

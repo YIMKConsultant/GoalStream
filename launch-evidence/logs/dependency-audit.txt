@@ -1,0 +1,8 @@
+== ftb_be: npm audit --omit=dev (2026-10-29T15:03:34Z)
+found 0 vulnerabilities
+== ftb_be: npm audit (incl. dev tools)
+found 0 vulnerabilities
+== ftb_fe: npm audit --omit=dev (2026-10-29T15:03:42Z)
+found 0 vulnerabilities
+== ftb_fe: npm audit (incl. dev tools)
+found 0 vulnerabilities
